@@ -47,7 +47,12 @@ String describeError(Object error, AppLocalizations l10n) {
     ApiErrorKind.tooLarge => l10n.errorTooLarge,
     ApiErrorKind.unsupportedMedia => l10n.errorUnsupportedMedia,
     ApiErrorKind.rateLimited => l10n.errorRateLimited,
-    ApiErrorKind.unavailable => error.errorCode == 'AI_NOT_CONFIGURED' ? l10n.scanUnavailable : l10n.errorUnavailable,
+    ApiErrorKind.unavailable => switch (error.errorCode) {
+      'AI_NOT_CONFIGURED' => l10n.scanUnavailable,
+      'AI_TIMEOUT' => l10n.scanTimedOut,
+      'AI_PROVIDER_BUSY' => l10n.scanBusy,
+      _ => l10n.errorUnavailable,
+    },
     ApiErrorKind.server => l10n.errorServer,
     ApiErrorKind.invalidResponse => l10n.errorInvalidResponse,
     ApiErrorKind.cancelled => l10n.errorUnknown,
