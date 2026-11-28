@@ -384,9 +384,7 @@ class _Facts extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         row(l10n.category, result.catalogCategory ?? result.category),
-        row(l10n.brand, result.brand),
-        row(l10n.model, result.model),
-        for (final entry in result.attributes.entries) row(entry.key, entry.value),
+        for (final (label, value) in scanDetails(result, l10n)) row(label, value),
         chips(l10n.visibleText, result.visibleText),
         chips(l10n.ambiguities, result.ambiguities, color: brand.warning),
       ],
@@ -483,15 +481,45 @@ class _Reveal extends StatelessWidget {
 /// Everything the scan saw that the publish form has no field for, as a
 /// starting description the user can edit.
 String? prefillDescription(RecognitionResult result, AppLocalizations l10n) {
-  final lines = [
-    if (result.brand case final brand?) '${l10n.brand}: $brand',
-    if (result.model case final model?) '${l10n.model}: $model',
-    for (final entry in result.attributes.entries) '${_humanize(entry.key)}: ${entry.value}',
-  ];
+  final lines = [for (final (label, value) in scanDetails(result, l10n)) '$label: $value'];
   return lines.isEmpty ? null : lines.join('\n');
 }
 
-/// "packaging_type" → "Packaging type"; server attribute keys are not localised.
+/// Brand, model and the other things the scan saw, each with its name. Attribute names come from
+/// the vision model, in English: the usual ones are named in the app's language. A brand or model
+/// the model repeats as an attribute is listed once.
+List<(String, String)> scanDetails(RecognitionResult result, AppLocalizations l10n) {
+  final details = [
+    if (result.brand case final brand?) (l10n.brand, brand),
+    if (result.model case final model?) (l10n.model, model),
+  ];
+  for (final MapEntry(:key, :value) in result.attributes.entries) {
+    final name = key.trim().toLowerCase().replaceAll(RegExp(r'[\s\-]+'), '_');
+    if (name == 'brand' && result.brand != null || name == 'model' && result.model != null) continue;
+    final label = switch (name) {
+      'brand' => l10n.brand,
+      'model' => l10n.model,
+      'color' || 'colour' => l10n.scanAttrColor,
+      'material' => l10n.scanAttrMaterial,
+      'packaging' || 'packaging_present' || 'packaging_type' => l10n.scanAttrPackaging,
+      'condition' || 'condition_signs' => l10n.scanAttrCondition,
+      'platform' => l10n.scanAttrPlatform,
+      'set_number' => l10n.scanAttrSetNumber,
+      'edition' => l10n.scanAttrEdition,
+      'region' => l10n.scanAttrRegion,
+      'grading' => l10n.scanAttrGrading,
+      'text_language' => l10n.scanAttrTextLanguage,
+      'character' => l10n.scanAttrCharacter,
+      'franchise' => l10n.scanAttrFranchise,
+      'series' => l10n.scanAttrSeries,
+      _ => _humanize(key),
+    };
+    details.add((label, value));
+  }
+  return details;
+}
+
+/// "display_base" → "Display base", for a name the app does not know.
 String _humanize(String key) {
   final words = key.replaceAll(RegExp(r'[_\-]+'), ' ').trim();
   return words.isEmpty ? key : words[0].toUpperCase() + words.substring(1);
@@ -627,7 +655,10 @@ class _CorrectionSheetState extends ConsumerState<_CorrectionSheet> {
                 decoration: InputDecoration(labelText: l10n.correctionCategory),
                 items: [
                   for (final category in taxonomy)
-                    DropdownMenuItem(value: category, child: Text(category.name, overflow: TextOverflow.ellipsis)),
+                    DropdownMenuItem(
+                      value: category,
+                      child: Text(category.name, overflow: TextOverflow.ellipsis),
+                    ),
                 ],
                 onChanged: (category) => setState(() => _picked = category),
               ),

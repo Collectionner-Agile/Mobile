@@ -596,7 +596,7 @@ void main() {
     test('registering prefills what the form has no field for', () {
       final result = RecognitionResult.fromJson(Fixtures.recognition());
       final l10n = lookupAppLocalizations(const Locale('es'));
-      expect(prefillDescription(result, l10n), 'Marca: LEGO\nModelo: 75192\nPackaging: sealed box');
+      expect(prefillDescription(result, l10n), 'Marca: LEGO\nModelo: 75192\nEmpaque: sealed box');
     });
 
     testWidgets('not in catalogue proposes registering the object', (tester) async {
