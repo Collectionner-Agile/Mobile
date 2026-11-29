@@ -232,6 +232,7 @@ class _DetailBodyState extends ConsumerState<_DetailBody> {
               if (isOwner)
                 PopupMenuButton<String>(
                   onSelected: (value) => switch (value) {
+                    'edit' => context.push(Routes.editCollectible(item.id)),
                     'photo' => _addPhoto(),
                     'auction' => _startAuction(),
                     'sale' => _startSale(),
@@ -239,6 +240,11 @@ class _DetailBodyState extends ConsumerState<_DetailBody> {
                     _ => null,
                   },
                   itemBuilder: (_) => [
+                    if (!item.isInProcess)
+                      PopupMenuItem(
+                        value: 'edit',
+                        child: ListTile(leading: const Icon(Icons.edit_outlined), title: Text(l10n.editItem)),
+                      ),
                     PopupMenuItem(
                       value: 'photo',
                       child: ListTile(leading: const Icon(Icons.add_a_photo_outlined), title: Text(l10n.addPhoto)),

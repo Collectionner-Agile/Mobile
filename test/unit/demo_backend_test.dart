@@ -68,6 +68,16 @@ void main() {
     expect((await CatalogRepository(api).collectible(own.id)).saleId, isNull);
   });
 
+  test('editing a piece keeps its photo when none is sent', () async {
+    final catalog = CatalogRepository(api);
+    final before = (await catalog.collectibles()).firstWhere((c) => c.ownerId == 1 && c.primaryImageUrl != null);
+    await catalog.update(before.id, name: 'Nombre corregido', description: before.description, value: before.value);
+
+    final after = await catalog.collectible(before.id);
+    expect(after.name, 'Nombre corregido');
+    expect(after.primaryImageUrl, before.primaryImageUrl);
+  });
+
   test('recognition reports unavailable instead of pretending to analyse', () async {
     expect(await RecognitionRepository(api).isEnabled(), isFalse);
   });

@@ -15,6 +15,7 @@ import '../../../core/utils/validators.dart';
 import '../../../core/widgets/ui.dart';
 import '../../communities/application/community_providers.dart';
 import '../application/catalog_providers.dart';
+import '../domain/catalog_models.dart';
 
 /// Values carried over from a recognition result, so a scanned object that is
 /// not in the catalogue can be registered without retyping.
@@ -39,9 +40,14 @@ class PublishPrefill {
   final String? analysisId;
 }
 
+/// The piece's form: registers a new one, or corrects [editing].
 class PublishCollectibleScreen extends ConsumerStatefulWidget {
-  const PublishCollectibleScreen({super.key, this.prefill});
+  const PublishCollectibleScreen({super.key, this.prefill, this.editing});
   final PublishPrefill? prefill;
+
+  /// The published piece being corrected. Its photos are managed from its page, and it stays in
+  /// its community.
+  final Collectible? editing;
 
   @override
   ConsumerState<PublishCollectibleScreen> createState() => _PublishCollectibleScreenState();
@@ -51,11 +57,11 @@ class _PublishCollectibleScreenState extends ConsumerState<PublishCollectibleScr
   static const _maxPhotos = 5;
 
   final _form = GlobalKey<FormState>();
-  late final _name = TextEditingController(text: widget.prefill?.name);
-  late final _description = TextEditingController(text: widget.prefill?.description);
-  final _value = TextEditingController();
-  late final _category = TextEditingController(text: widget.prefill?.category);
-  final _year = TextEditingController();
+  late final _name = TextEditingController(text: widget.editing?.name ?? widget.prefill?.name);
+  late final _description = TextEditingController(text: widget.editing?.description ?? widget.prefill?.description);
+  late final _value = TextEditingController(text: _amountText(widget.editing?.value));
+  late final _category = TextEditingController(text: widget.editing?.category ?? widget.prefill?.category);
+  late final _year = TextEditingController(text: widget.editing?.eraYear?.toString());
   final _categoryFocus = FocusNode();
   int? _communityId;
   late final List<String> _photos = [?widget.prefill?.photoPath];
@@ -70,6 +76,29 @@ class _PublishCollectibleScreenState extends ConsumerState<PublishCollectibleScr
 
   String? _progress;
   String? _error;
+
+  static String? _amountText(double? amount) => amount?.toStringAsFixed(amount == amount.truncateToDouble() ? 0 : 2);
+
+  String? get _typedCategory => _category.text.trim().isEmpty ? null : _category.text.trim();
+
+  Future<void> _saveChanges(Collectible piece) async {
+    await ref
+        .read(catalogRepositoryProvider)
+        .update(
+          piece.id,
+          name: _name.text.trim(),
+          description: _description.text.trim(),
+          value: Validators.parseAmount(_value.text)!,
+          category: _typedCategory,
+          eraYear: int.tryParse(_year.text.trim()),
+        );
+    if (!mounted) return;
+    ref
+      ..invalidate(collectibleProvider(piece.id))
+      ..invalidate(collectiblesProvider);
+    showToast(context, context.l10n.itemUpdated);
+    context.canPop() ? context.pop() : context.go(Routes.collectible(piece.id));
+  }
 
   @override
   void dispose() {
@@ -115,12 +144,16 @@ class _PublishCollectibleScreenState extends ConsumerState<PublishCollectibleScr
     });
     final catalog = ref.read(catalogRepositoryProvider);
     try {
+      if (widget.editing case final piece?) {
+        await _saveChanges(piece);
+        return;
+      }
       final created = await catalog.create(
         name: _name.text.trim(),
         description: _description.text.trim(),
         value: Validators.parseAmount(_value.text)!,
         communityId: _communityId!,
-        category: _category.text.trim().isEmpty ? null : _category.text.trim(),
+        category: _typedCategory,
         eraYear: int.tryParse(_year.text.trim()),
         recognitionAnalysisId: _analysisId,
       );
@@ -157,11 +190,11 @@ class _PublishCollectibleScreenState extends ConsumerState<PublishCollectibleScr
     final l10n = context.l10n;
     final brand = context.brand;
     final validators = Validators(l10n);
-    final communities = ref.watch(communitiesProvider);
+    final editing = widget.editing != null;
     final categories = ref.watch(categorySuggestionsProvider);
 
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.publishTitle)),
+      appBar: AppBar(title: Text(editing ? l10n.editItem : l10n.publishTitle)),
       body: SafeArea(
         top: false,
         child: Form(
@@ -174,64 +207,69 @@ class _PublishCollectibleScreenState extends ConsumerState<PublishCollectibleScr
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Text(l10n.publishIntro, style: context.text.bodyMedium?.copyWith(color: brand.muted)),
-                    const SizedBox(height: Space.lg),
-                    Text(l10n.photos, style: context.text.labelLarge),
-                    const SizedBox(height: Space.xs),
-                    SizedBox(
-                      height: 92 + 24 * (MediaQuery.textScalerOf(context).scale(1) - 1).clamp(0.0, 2.0),
-                      child: ListView(
-                        scrollDirection: Axis.horizontal,
-                        children: [
-                          for (var i = 0; i < _photos.length; i++)
-                            Padding(
-                              padding: const EdgeInsets.only(right: Space.xs),
-                              child: Stack(
-                                children: [
-                                  ClipRRect(
-                                    borderRadius: BorderRadius.circular(Radii.sm),
-                                    child: RotatedBox(
-                                      quarterTurns: _turns[_photos[i]] ?? 0,
-                                      child: Image.file(
-                                        File(_photos[i]),
-                                        width: 92,
-                                        height: 92,
-                                        fit: BoxFit.cover,
-                                        cacheWidth: 276,
-                                      ),
-                                    ),
-                                  ),
-                                  Positioned(
-                                    right: 0,
-                                    top: 0,
-                                    child: IconButton.filledTonal(
-                                      visualDensity: VisualDensity.compact,
-                                      tooltip: l10n.delete,
-                                      iconSize: 16,
-                                      onPressed: _busy ? null : () => setState(() => _photos.removeAt(i)),
-                                      icon: const Icon(Icons.close),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          if (_photos.length < _maxPhotos) ...[
-                            _AddTile(
-                              icon: Icons.photo_camera_outlined,
-                              label: l10n.scanCamera,
-                              onTap: _busy ? null : () => _addPhotos(ImageSource.camera),
-                            ),
-                            const SizedBox(width: Space.xs),
-                            _AddTile(
-                              icon: Icons.photo_library_outlined,
-                              label: l10n.scanGallery,
-                              onTap: _busy ? null : () => _addPhotos(ImageSource.gallery),
-                            ),
-                          ],
-                        ],
-                      ),
+                    Text(
+                      editing ? l10n.editIntro : l10n.publishIntro,
+                      style: context.text.bodyMedium?.copyWith(color: brand.muted),
                     ),
                     const SizedBox(height: Space.lg),
+                    if (!editing) ...[
+                      Text(l10n.photos, style: context.text.labelLarge),
+                      const SizedBox(height: Space.xs),
+                      SizedBox(
+                        height: 92 + 24 * (MediaQuery.textScalerOf(context).scale(1) - 1).clamp(0.0, 2.0),
+                        child: ListView(
+                          scrollDirection: Axis.horizontal,
+                          children: [
+                            for (var i = 0; i < _photos.length; i++)
+                              Padding(
+                                padding: const EdgeInsets.only(right: Space.xs),
+                                child: Stack(
+                                  children: [
+                                    ClipRRect(
+                                      borderRadius: BorderRadius.circular(Radii.sm),
+                                      child: RotatedBox(
+                                        quarterTurns: _turns[_photos[i]] ?? 0,
+                                        child: Image.file(
+                                          File(_photos[i]),
+                                          width: 92,
+                                          height: 92,
+                                          fit: BoxFit.cover,
+                                          cacheWidth: 276,
+                                        ),
+                                      ),
+                                    ),
+                                    Positioned(
+                                      right: 0,
+                                      top: 0,
+                                      child: IconButton.filledTonal(
+                                        visualDensity: VisualDensity.compact,
+                                        tooltip: l10n.delete,
+                                        iconSize: 16,
+                                        onPressed: _busy ? null : () => setState(() => _photos.removeAt(i)),
+                                        icon: const Icon(Icons.close),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            if (_photos.length < _maxPhotos) ...[
+                              _AddTile(
+                                icon: Icons.photo_camera_outlined,
+                                label: l10n.scanCamera,
+                                onTap: _busy ? null : () => _addPhotos(ImageSource.camera),
+                              ),
+                              const SizedBox(width: Space.xs),
+                              _AddTile(
+                                icon: Icons.photo_library_outlined,
+                                label: l10n.scanGallery,
+                                onTap: _busy ? null : () => _addPhotos(ImageSource.gallery),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: Space.lg),
+                    ],
                     TextFormField(
                       controller: _name,
                       textCapitalization: TextCapitalization.sentences,
@@ -304,33 +342,35 @@ class _PublishCollectibleScreenState extends ConsumerState<PublishCollectibleScr
                       decoration: InputDecoration(labelText: '${l10n.fieldYear} · ${l10n.optional}'),
                       validator: validators.optionalYear,
                     ),
-                    const SizedBox(height: Space.md),
-                    switch (communities) {
-                      AsyncValue(:final value?) when value.isEmpty => Text(
-                        l10n.noCommunitiesAvailable,
-                        style: context.text.bodyMedium?.copyWith(color: brand.danger),
-                      ),
-                      AsyncValue(:final value?) => DropdownButtonFormField<int>(
-                        initialValue: _communityId,
-                        isExpanded: true,
-                        decoration: InputDecoration(labelText: l10n.fieldCommunity),
-                        hint: Text(l10n.chooseCommunity),
-                        items: [
-                          for (final community in value)
-                            DropdownMenuItem(
-                              value: community.id,
-                              child: Text(community.name, overflow: TextOverflow.ellipsis),
-                            ),
-                        ],
-                        onChanged: (value) => setState(() => _communityId = value),
-                        validator: (value) => value == null ? l10n.errRequired : null,
-                      ),
-                      AsyncValue(:final error?) => ErrorState(
-                        error: error,
-                        onRetry: () => ref.invalidate(communitiesProvider),
-                      ),
-                      _ => const Skeleton(height: 52, radius: Radii.sm),
-                    },
+                    if (!editing) ...[
+                      const SizedBox(height: Space.md),
+                      switch (ref.watch(communitiesProvider)) {
+                        AsyncValue(:final value?) when value.isEmpty => Text(
+                          l10n.noCommunitiesAvailable,
+                          style: context.text.bodyMedium?.copyWith(color: brand.danger),
+                        ),
+                        AsyncValue(:final value?) => DropdownButtonFormField<int>(
+                          initialValue: _communityId,
+                          isExpanded: true,
+                          decoration: InputDecoration(labelText: l10n.fieldCommunity),
+                          hint: Text(l10n.chooseCommunity),
+                          items: [
+                            for (final community in value)
+                              DropdownMenuItem(
+                                value: community.id,
+                                child: Text(community.name, overflow: TextOverflow.ellipsis),
+                              ),
+                          ],
+                          onChanged: (value) => setState(() => _communityId = value),
+                          validator: (value) => value == null ? l10n.errRequired : null,
+                        ),
+                        AsyncValue(:final error?) => ErrorState(
+                          error: error,
+                          onRetry: () => ref.invalidate(communitiesProvider),
+                        ),
+                        _ => const Skeleton(height: 52, radius: Radii.sm),
+                      },
+                    ],
                     if (_error != null) ...[
                       const SizedBox(height: Space.md),
                       Semantics(
@@ -344,8 +384,8 @@ class _PublishCollectibleScreenState extends ConsumerState<PublishCollectibleScr
                       const SizedBox(height: Space.xs),
                     ],
                     BusyButton(
-                      label: l10n.publishSubmit,
-                      icon: Icons.inventory_2_outlined,
+                      label: editing ? l10n.saveChanges : l10n.publishSubmit,
+                      icon: editing ? Icons.check : Icons.inventory_2_outlined,
                       busy: _busy,
                       onPressed: _submit,
                     ),

@@ -112,6 +112,12 @@ class DemoBackend implements HttpClientAdapter {
         };
         list('collectibles').insert(0, item);
         return (201, item);
+      case ('PUT', ['collectibles', _]):
+        final item = byId('collectibles', idAt(1));
+        if (item == null) return _notFound();
+        // Like the server, a missing main image keeps the stored one.
+        item.addAll({...body}..removeWhere((key, value) => key == 'primaryImageUrl' && value == null));
+        return (200, item);
       case ('DELETE', ['collectibles', _]):
         list('collectibles').removeWhere((e) => (e as Map)['id'] == idAt(1));
         return (204, null);
