@@ -134,7 +134,7 @@ class _GoogleSignInState extends ConsumerState<_GoogleSignIn> {
         return;
       }
       await ref.read(sessionProvider.notifier).signInWithGoogle();
-      if (mounted) _leaveAuth(context, widget.from);
+      if (mounted) await _leaveAuth(context, widget.from);
     } on OAuthSignInException catch (error) {
       if (mounted && !error.cancelled) showToast(context, l10n.googleFailed, error: true);
     } catch (error) {
@@ -215,13 +215,18 @@ class _FormError extends StatelessWidget {
   }
 }
 
-void _leaveAuth(BuildContext context, String? from) {
+Future<void> _leaveAuth(BuildContext context, String? from) async {
+  // Held on to: the page, and its context, may be rebuilt during the wait.
+  final router = GoRouter.of(context);
+  // Signing in makes the router rebuild its list of pages. Until the navigator has drawn that new
+  // list, a pop aims at a page that is no longer in it: nothing is removed and sign-in stays open.
+  await WidgetsBinding.instance.endOfFrame;
   if (from != null && from.startsWith('/')) {
-    context.go(from);
-  } else if (context.canPop()) {
-    context.pop();
+    router.go(from);
+  } else if (router.canPop()) {
+    router.pop();
   } else {
-    context.go(Routes.home);
+    router.go(Routes.home);
   }
 }
 
@@ -258,7 +263,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     try {
       await ref.read(sessionProvider.notifier).login(_username.text, _password.text);
       TextInput.finishAutofillContext();
-      if (mounted) _leaveAuth(context, widget.from);
+      if (mounted) await _leaveAuth(context, widget.from);
     } on ApiException catch (error) {
       if (mounted) {
         setState(
@@ -379,7 +384,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
           .read(sessionProvider.notifier)
           .register(username: _username.text, email: _email.text, password: _password.text, name: _name.text);
       TextInput.finishAutofillContext();
-      if (mounted) _leaveAuth(context, widget.from);
+      if (mounted) await _leaveAuth(context, widget.from);
     } catch (error) {
       if (mounted) setState(() => _error = describeError(error, l10n));
     } finally {
