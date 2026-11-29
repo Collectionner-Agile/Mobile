@@ -90,7 +90,7 @@ class _CommunityDetailScreenState extends ConsumerState<CommunityDetailScreen> {
 
   void _openItem(FeedItem item) {
     switch (item.type) {
-      case FeedItemType.collectible:
+      case FeedItemType.collectible || FeedItemType.sale:
         context.go(Routes.collectible(item.id));
       case FeedItemType.auction:
         context.go(Routes.auction(item.id));
@@ -227,7 +227,16 @@ class _CommunityDetailScreenState extends ConsumerState<CommunityDetailScreen> {
                 ),
                 ...switch (feed) {
                   AsyncValue(:final value?) => () {
-                    final items = _filter == null ? value : value.where((item) => item.type == _filter).toList();
+                    // Pieces on sale are pieces too.
+                    final items = _filter == null
+                        ? value
+                        : value
+                              .where(
+                                (item) =>
+                                    item.type == _filter ||
+                                    (_filter == FeedItemType.collectible && item.type == FeedItemType.sale),
+                              )
+                              .toList();
                     if (items.isEmpty) {
                       return [
                         SliverToBoxAdapter(
@@ -392,6 +401,7 @@ class _CoverAppBar extends StatelessWidget {
 
 String _feedKind(BuildContext context, FeedItemType type) => switch (type) {
   FeedItemType.collectible => context.l10n.pieceKind,
+  FeedItemType.sale => context.l10n.forSale,
   FeedItemType.auction => context.l10n.auctionKind,
   FeedItemType.post => context.l10n.postKind,
   FeedItemType.other => '',

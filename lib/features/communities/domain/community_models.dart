@@ -46,7 +46,8 @@ class Community {
   );
 }
 
-enum FeedItemType { collectible, post, auction, other }
+/// For [sale] the id is the piece's, like [collectible]; for [auction] it is the auction's.
+enum FeedItemType { collectible, sale, post, auction, other }
 
 class FeedItem {
   const FeedItem({
@@ -81,6 +82,7 @@ class FeedItem {
     description: json.stringOrNull('description') ?? '',
     type: switch (json.stringOrNull('itemType')) {
       'collectible' => FeedItemType.collectible,
+      'sale' => FeedItemType.sale,
       'post' => FeedItemType.post,
       'auction' => FeedItemType.auction,
       _ => FeedItemType.other,
