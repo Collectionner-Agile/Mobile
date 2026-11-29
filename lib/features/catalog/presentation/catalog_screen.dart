@@ -68,6 +68,11 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
               title: Text(l10n.catalogTitle),
               titleSpacing: Space.gutter,
               actions: [
+                IconButton(
+                  tooltip: l10n.forSaleTitle,
+                  icon: const Icon(Icons.sell_outlined),
+                  onPressed: () => context.push(Routes.forSale),
+                ),
                 PopupMenuButton<CatalogSort>(
                   tooltip: l10n.sortBy,
                   icon: const Icon(Icons.sort),

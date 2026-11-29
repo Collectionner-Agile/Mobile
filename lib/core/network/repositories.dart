@@ -114,6 +114,13 @@ class AuthRepository {
   Future<void> deleteAccount(String currentPassword) =>
       _api.post('$_v1/auth/delete-account', (_) {}, body: {'currentPassword': currentPassword});
 
+  /// Replaces the profile picture; [jpegBytes] at most 2 MB.
+  Future<AppUser> uploadAvatar(Uint8List jpegBytes) => _api.put(
+    '$_v1/users/me/avatar',
+    (data) => parseObject(data, AppUser.fromJson),
+    body: {'contentType': 'image/jpeg', 'content': base64Encode(jpegBytes)},
+  );
+
   Future<AppUser> updateProfile({required String name, String? bio, String? location, String? avatarUrl}) => _api.put(
     '$_v1/users/me',
     (data) => parseObject(data, AppUser.fromJson),
@@ -219,6 +226,8 @@ class CatalogRepository {
 
   Future<List<Review>> reviews(int collectibleId) =>
       _api.get('$_v1/collectibles/$collectibleId/reviews', (data) => parseList(data, Review.fromJson));
+
+  Future<void> deleteReview(int id) => _api.delete('$_v1/reviews/$id');
 
   Future<Review> addReview(int collectibleId, String content, int rating) => _api.post(
     '$_v1/collectibles/$collectibleId/reviews',
@@ -332,7 +341,9 @@ class SaleRepository {
   SaleRepository(this._api);
   final ApiClient _api;
 
-  Future<List<Sale>> active() => _api.get('$_v1/sales', (data) => parseList(data, Sale.fromJson));
+  /// Newest first; the server answers at most 100.
+  Future<List<Sale>> active() =>
+      _api.get('$_v1/sales', (data) => parseList(data, Sale.fromJson), query: {'limit': 100});
 
   Future<Sale> sale(int id) => _api.get('$_v1/sales/$id', (data) => parseObject(data, Sale.fromJson));
 
@@ -376,6 +387,16 @@ class CommunityRepository {
     body: {'name': name, 'description': description},
   );
 
+  /// Founder only. The cover image is kept.
+  Future<Community> update(int id, {required String name, required String description}) => _api.put(
+    '$_v1/communities/$id',
+    (data) => parseObject(data, Community.fromJson),
+    body: {'name': name, 'description': description},
+  );
+
+  /// Founder only; the server refuses a community with auctions.
+  Future<void> delete(int id) => _api.delete('$_v1/communities/$id');
+
   Future<void> join(int id) => _api.post('$_v1/communities/$id/join', (_) {});
 
   Future<void> leave(int id) => _api.delete('$_v1/communities/$id/join');
@@ -394,7 +415,16 @@ class CommunityRepository {
 
   Future<Post> post(int id) => _api.get('$_v1/posts/$id', (data) => parseObject(data, Post.fromJson));
 
+  Future<Post> updatePost(int id, {required String title, required String content}) => _api.put(
+    '$_v1/posts/$id',
+    (data) => parseObject(data, Post.fromJson),
+    body: {'title': title, 'content': content},
+  );
+
   Future<void> deletePost(int id) => _api.delete('$_v1/posts/$id');
+
+  /// Works for comments on notes and on pieces; only the author may.
+  Future<void> deleteComment(int id) => _api.delete('$_v1/comments/$id');
 
   Future<List<Comment>> postComments(int postId) =>
       _api.get('$_v1/posts/$postId/comments', (data) => parseList(data, Comment.fromJson));

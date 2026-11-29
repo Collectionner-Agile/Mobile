@@ -124,7 +124,7 @@ class _AuctionCalendarScreenState extends ConsumerState<AuctionCalendarScreen> {
                                         Expanded(
                                           child: AuctionCard(
                                             auction: auction,
-                                            onTap: () => context.push(Routes.auction(auction.id)),
+                                            onTap: () => context.push(Routes.overTabs(Routes.auction(auction.id))),
                                           ),
                                         ),
                                       ],

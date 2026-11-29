@@ -159,7 +159,7 @@ class _RecordCard extends StatelessWidget {
         ? Routes.collectible(record.collectibleId!)
         : null;
     return AppCard(
-      onTap: route == null ? null : () => context.push(route),
+      onTap: route == null ? null : () => context.push(Routes.overTabs(route)),
       padding: const EdgeInsets.all(Space.sm),
       child: Row(
         children: [

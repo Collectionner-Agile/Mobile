@@ -1,14 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../../../app/providers.dart';
 import '../../../app/router/app_router.dart';
 import '../../../app/theme/tokens.dart';
+import '../../../core/media/image_pipeline.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/utils/validators.dart';
 import '../../../core/widgets/collectible_image.dart';
 import '../../../core/widgets/glass.dart';
+import '../../../core/widgets/kit.dart';
 import '../../../core/widgets/motion.dart';
 import '../../../core/widgets/ui.dart';
 import '../../auth/application/session_controller.dart';
@@ -18,6 +21,7 @@ import '../../catalog/domain/catalog_models.dart';
 import '../../catalog/presentation/widgets/collectible_card.dart';
 import '../../communities/application/community_providers.dart';
 import '../../communities/presentation/widgets/community_tile.dart';
+import '../application/avatar_photo.dart';
 
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
@@ -200,7 +204,62 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
   late final _bio = TextEditingController(text: _user?.bio);
   late final _location = TextEditingController(text: _user?.location);
   bool _busy = false;
+  bool _uploadingPhoto = false;
   String? _error;
+
+  /// The picture is saved as soon as it is chosen, apart from the rest of the form.
+  Future<void> _changePhoto() async {
+    FocusScope.of(context).unfocus();
+    final l10n = context.l10n;
+    final source = await showModalBottomSheet<ImageSource>(
+      context: context,
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.photo_camera_outlined),
+              title: Text(l10n.scanCamera),
+              onTap: () => Navigator.pop(context, ImageSource.camera),
+            ),
+            ListTile(
+              leading: const Icon(Icons.photo_library_outlined),
+              title: Text(l10n.scanGallery),
+              onTap: () => Navigator.pop(context, ImageSource.gallery),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (source == null || !mounted) return;
+    setState(() => _uploadingPhoto = true);
+    try {
+      final bytes = await ref.read(avatarPhotoProvider)(source);
+      if (bytes == null) return;
+      final updated = await ref.read(authRepositoryProvider).uploadAvatar(bytes);
+      await ref.read(sessionProvider.notifier).replaceUser(updated);
+      if (mounted) showToast(context, l10n.photoUpdated);
+    } on PickException catch (error) {
+      if (mounted && error.reason == PickFailure.permissionDenied) {
+        showToast(
+          context,
+          source == ImageSource.camera ? l10n.permissionCameraDenied : l10n.permissionGalleryDenied,
+          error: true,
+        );
+      }
+    } on ImageProcessingException catch (error) {
+      if (!mounted) return;
+      showToast(
+        context,
+        error.reason == ImageProcessingFailure.tooLarge ? l10n.imageTooLarge : l10n.imageUnreadable,
+        error: true,
+      );
+    } catch (error) {
+      if (mounted) showToast(context, describeError(error, l10n), error: true);
+    } finally {
+      if (mounted) setState(() => _uploadingPhoto = false);
+    }
+  }
 
   @override
   void dispose() {
@@ -226,7 +285,8 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
             name: _name.text.trim(),
             bio: clean(_bio),
             location: clean(_location),
-            avatarUrl: _user?.avatarUrl,
+            // Read now: the picture may have changed on this screen.
+            avatarUrl: ref.read(currentUserProvider)?.avatarUrl,
           );
       await ref.read(sessionProvider.notifier).replaceUser(updated);
       if (!mounted) return;
@@ -243,6 +303,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final validators = Validators(l10n);
+    final user = ref.watch(currentUserProvider);
     return Scaffold(
       appBar: AppBar(title: Text(l10n.editProfile)),
       body: SafeArea(
@@ -256,6 +317,20 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    Center(
+                      child: UserAvatar(name: user?.name ?? _name.text, url: user?.avatarUrl, size: 96, ring: true),
+                    ),
+                    const SizedBox(height: Space.xs),
+                    Center(
+                      child: TextButton.icon(
+                        onPressed: _busy || _uploadingPhoto ? null : _changePhoto,
+                        icon: _uploadingPhoto
+                            ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                            : const Icon(Icons.photo_camera_outlined, size: 18),
+                        label: Text(l10n.changePhoto),
+                      ),
+                    ),
+                    const SizedBox(height: Space.md),
                     TextFormField(
                       controller: _name,
                       textCapitalization: TextCapitalization.words,
@@ -283,7 +358,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                     if (_error != null)
                       Text(_error!, style: context.text.bodyMedium?.copyWith(color: context.brand.danger)),
                     const SizedBox(height: Space.lg),
-                    BusyButton(label: l10n.save, busy: _busy, onPressed: _submit),
+                    BusyButton(label: l10n.save, busy: _busy, onPressed: _uploadingPhoto ? null : _submit),
                   ],
                 ),
               ),

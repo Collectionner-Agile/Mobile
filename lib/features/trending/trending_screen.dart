@@ -165,7 +165,7 @@ class _RankRow extends StatelessWidget {
     final brand = context.brand;
     final medal = rank <= 3 ? _podium[rank - 1] : null;
     return AppCard(
-      onTap: () => context.push(row.route),
+      onTap: () => context.push(Routes.overTabs(row.route)),
       padding: const EdgeInsets.all(Space.sm),
       color: rank == 1 ? Color.alphaBlend(brand.gold.withValues(alpha: 0.07), brand.surface) : null,
       child: Row(

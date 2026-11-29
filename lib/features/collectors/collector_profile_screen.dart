@@ -123,7 +123,7 @@ class CollectorProfileScreen extends ConsumerWidget {
                 itemBuilder: (context, index) => ContentWidth(
                   child: AuctionCard(
                     auction: auctions[index],
-                    onTap: () => context.push(Routes.auction(auctions[index].id)),
+                    onTap: () => context.push(Routes.overTabs(Routes.auction(auctions[index].id))),
                   ),
                 ),
               ),
@@ -150,7 +150,7 @@ class CollectorProfileScreen extends ConsumerWidget {
                     index: index,
                     child: CollectibleCard(
                       item: pieces[index],
-                      onTap: () => context.push(Routes.collectible(pieces[index].id)),
+                      onTap: () => context.push(Routes.overTabs(Routes.collectible(pieces[index].id))),
                     ),
                   ),
                 ),

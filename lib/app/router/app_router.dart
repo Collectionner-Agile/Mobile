@@ -21,6 +21,8 @@ import '../../features/collectors/collector_profile_screen.dart';
 import '../../features/communities/presentation/communities_screen.dart';
 import '../../features/communities/presentation/community_detail_screen.dart';
 import '../../features/communities/presentation/community_forms.dart';
+import '../../features/communities/presentation/edit_community_screen.dart';
+import '../../features/communities/presentation/edit_post_screen.dart';
 import '../../features/communities/presentation/post_detail_screen.dart';
 import '../../features/compare/compare_screen.dart';
 import '../../features/favorites/favorites_screen.dart';
@@ -40,6 +42,7 @@ import '../../features/recognition/presentation/camera_screen.dart';
 import '../../features/recognition/presentation/scan_history_screen.dart';
 import '../../features/recognition/presentation/scan_result_screen.dart';
 import '../../features/recognition/presentation/scan_screen.dart';
+import '../../features/sales/presentation/for_sale_screen.dart';
 import '../../features/sales/presentation/my_sales_screen.dart';
 import '../../features/search/search_screen.dart';
 import '../../features/success/success_screen.dart';
@@ -65,6 +68,7 @@ abstract final class Routes {
   static const auctionResults = '/auctions/results';
   static const notifications = '/notifications';
   static const myCollection = '/profile/collection';
+  static const forSale = '/sales';
   static const mySales = '/profile/sales';
   static const categories = '/categories';
   static const help = '/help';
@@ -90,6 +94,13 @@ abstract final class Routes {
 
   static String collectible(int id) => '/catalog/item/$id';
   static String editCollectible(int id) => '/catalog/item/$id/edit';
+  /// [location] as it must be pushed from a screen or on top of one: a piece or an auction lives
+  /// inside a tab, and pushing a tab's route over a full screen breaks the navigator. These copies
+  /// open on top instead, so "back" returns where the person was. Other locations are unchanged.
+  static String overTabs(String location) => location
+      .replaceFirstMapped(RegExp(r'^/catalog/item/(\d+)$'), (match) => '/view/item/${match[1]}')
+      .replaceFirstMapped(RegExp(r'^/auctions/(\d+)$'), (match) => '/view/auction/${match[1]}');
+
   static String category(String name) => '/categories/${Uri.encodeComponent(name)}';
   static String sharePiece(int id) => '/share/$id';
   static String collector(int id, {String? name}) =>
@@ -97,8 +108,10 @@ abstract final class Routes {
   static String auction(int id) => '/auctions/$id';
   static String sale(int id) => '/sales/$id';
   static String community(int id) => '/communities/$id';
+  static String editCommunity(int id) => '/communities/$id/edit';
   static String newPost(int communityId) => '/communities/$communityId/post';
   static String post(int id) => '/posts/$id';
+  static String editPost(int id) => '/posts/$id/edit';
 
   /// Paths that need a session; the user is sent to login and brought back.
   static bool isProtected(String location) =>
@@ -106,7 +119,8 @@ abstract final class Routes {
       location == publishCollectible ||
       RegExp(r'^/catalog/item/\d+/edit$').hasMatch(location) ||
       location == newCommunity ||
-      RegExp(r'^/communities/\d+/post$').hasMatch(location) ||
+      RegExp(r'^/communities/\d+/(post|edit)$').hasMatch(location) ||
+      RegExp(r'^/posts/\d+/edit$').hasMatch(location) ||
       location == changePassword ||
       RegExp(r'^/sales/\d+$').hasMatch(location);
 }
@@ -234,8 +248,18 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         parentNavigatorKey: _rootKey,
+        path: '/communities/:id/edit',
+        builder: (_, state) => EditCommunityScreen(id: _id(state)),
+      ),
+      GoRoute(
+        parentNavigatorKey: _rootKey,
         path: '/communities/:id/post',
         builder: (_, state) => CreatePostScreen(communityId: _id(state)),
+      ),
+      GoRoute(
+        parentNavigatorKey: _rootKey,
+        path: '/posts/:id/edit',
+        builder: (_, state) => EditPostScreen(id: _id(state)),
       ),
       GoRoute(
         parentNavigatorKey: _rootKey,
@@ -263,6 +287,17 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(parentNavigatorKey: _rootKey, path: Routes.insights, builder: (_, _) => const InsightsScreen()),
       GoRoute(parentNavigatorKey: _rootKey, path: Routes.myBids, builder: (_, _) => const MyBidsScreen()),
       GoRoute(parentNavigatorKey: _rootKey, path: Routes.myCollection, builder: (_, _) => const MyCollectionScreen()),
+      GoRoute(
+        parentNavigatorKey: _rootKey,
+        path: '/view/item/:id',
+        builder: (_, state) => CollectibleDetailScreen(id: _id(state)),
+      ),
+      GoRoute(
+        parentNavigatorKey: _rootKey,
+        path: '/view/auction/:id',
+        builder: (_, state) => AuctionDetailScreen(id: _id(state)),
+      ),
+      GoRoute(parentNavigatorKey: _rootKey, path: Routes.forSale, builder: (_, _) => const ForSaleScreen()),
       GoRoute(parentNavigatorKey: _rootKey, path: Routes.mySales, builder: (_, _) => const MySalesScreen()),
       GoRoute(
         parentNavigatorKey: _rootKey,

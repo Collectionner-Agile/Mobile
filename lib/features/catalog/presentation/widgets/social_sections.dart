@@ -14,6 +14,49 @@ import '../../../communities/application/community_providers.dart';
 import '../../application/catalog_providers.dart';
 import '../../domain/catalog_models.dart';
 
+/// Asks first, removes, then lets [refresh] reload what showed it.
+Future<void> _remove(
+  BuildContext context, {
+  required String title,
+  required String done,
+  required Future<void> Function() delete,
+  required VoidCallback refresh,
+}) async {
+  final l10n = context.l10n;
+  final ok = await confirmDialog(
+    context,
+    title: title,
+    body: l10n.cannotBeUndone,
+    confirmLabel: l10n.delete,
+    destructive: true,
+  );
+  if (!ok || !context.mounted) return;
+  try {
+    await delete();
+    if (!context.mounted) return;
+    refresh();
+    showToast(context, done);
+  } catch (error) {
+    if (context.mounted) showToast(context, describeError(error, l10n), error: true);
+  }
+}
+
+class _DeleteButton extends StatelessWidget {
+  const _DeleteButton({required this.tooltip, required this.onPressed});
+  final String tooltip;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => IconButton(
+    tooltip: tooltip,
+    visualDensity: VisualDensity.compact,
+    iconSize: 18,
+    color: context.brand.muted,
+    icon: const Icon(Icons.delete_outline),
+    onPressed: onPressed,
+  );
+}
+
 class ReviewsSection extends ConsumerWidget {
   const ReviewsSection({super.key, required this.collectibleId, required this.ownerId});
   final int collectibleId;
@@ -57,7 +100,26 @@ class ReviewsSection extends ConsumerWidget {
             loading: const Skeleton(height: 64, radius: Radii.md),
             data: (items) => items.isEmpty
                 ? _Muted(l10n.noReviews)
-                : Column(children: [for (final review in items) _ReviewTile(review: review)]),
+                : Column(
+                    children: [
+                      for (final review in items)
+                        _ReviewTile(
+                          review: review,
+                          onDelete: user == null || user.id != review.userId
+                              ? null
+                              : () => _remove(
+                                  context,
+                                  title: l10n.deleteReview,
+                                  done: l10n.reviewDeleted,
+                                  delete: () => ref.read(catalogRepositoryProvider).deleteReview(review.id),
+                                  refresh: () => ref
+                                    ..invalidate(collectibleReviewsProvider(collectibleId))
+                                    ..invalidate(collectibleProvider(collectibleId))
+                                    ..invalidate(collectiblesProvider),
+                                ),
+                        ),
+                    ],
+                  ),
           ),
         ),
       ],
@@ -66,8 +128,9 @@ class ReviewsSection extends ConsumerWidget {
 }
 
 class _ReviewTile extends StatelessWidget {
-  const _ReviewTile({required this.review});
+  const _ReviewTile({required this.review, this.onDelete});
   final Review review;
+  final VoidCallback? onDelete;
 
   @override
   Widget build(BuildContext context) {
@@ -86,6 +149,7 @@ class _ReviewTile extends StatelessWidget {
                 child: Text(review.userName, style: context.text.titleSmall, overflow: TextOverflow.ellipsis),
               ),
               RatingStars(rating: review.rating.toDouble(), size: 14),
+              if (onDelete != null) _DeleteButton(tooltip: context.l10n.deleteReview, onPressed: onDelete!),
             ],
           ),
           if (review.createdAt != null)
@@ -196,22 +260,28 @@ class _ReviewSheetState extends ConsumerState<_ReviewSheet> {
 
 /// Comment thread used by collectibles and community posts.
 class CommentsSection extends ConsumerWidget {
-  const CommentsSection._({required this.provider, required this.post, required this.invalidate});
+  const CommentsSection._({required this.provider, required this.post, required this.delete, required this.invalidate});
 
   factory CommentsSection.collectible({required int collectibleId}) => CommentsSection._(
     provider: collectibleCommentsProvider(collectibleId),
     post: (ref, body) => ref.read(catalogRepositoryProvider).addComment(collectibleId, body),
+    delete: (ref, id) => ref.read(communityRepositoryProvider).deleteComment(id),
     invalidate: (ref) => ref.invalidate(collectibleCommentsProvider(collectibleId)),
   );
 
   factory CommentsSection.post({required int postId}) => CommentsSection._(
     provider: postCommentsProvider(postId),
     post: (ref, body) => ref.read(communityRepositoryProvider).addPostComment(postId, body),
-    invalidate: (ref) => ref.invalidate(postCommentsProvider(postId)),
+    delete: (ref, id) => ref.read(communityRepositoryProvider).deleteComment(id),
+    // The note shows how many comments it has.
+    invalidate: (ref) => ref
+      ..invalidate(postCommentsProvider(postId))
+      ..invalidate(postProvider(postId)),
   );
 
   final ProviderListenable<AsyncValue<List<Comment>>> provider;
   final Future<Comment> Function(WidgetRef ref, String body) post;
+  final Future<void> Function(WidgetRef ref, int id) delete;
   final void Function(WidgetRef ref) invalidate;
 
   @override
@@ -234,7 +304,23 @@ class CommentsSection extends ConsumerWidget {
                 loading: const Skeleton(height: 56, radius: Radii.md),
                 data: (items) => items.isEmpty
                     ? _Muted(l10n.noComments)
-                    : Column(children: [for (final comment in items) _CommentTile(comment: comment)]),
+                    : Column(
+                        children: [
+                          for (final comment in items)
+                            _CommentTile(
+                              comment: comment,
+                              onDelete: user == null || user.id != comment.authorId
+                                  ? null
+                                  : () => _remove(
+                                      context,
+                                      title: l10n.deleteComment,
+                                      done: l10n.commentDeleted,
+                                      delete: () => delete(ref, comment.id),
+                                      refresh: () => invalidate(ref),
+                                    ),
+                            ),
+                        ],
+                      ),
               ),
               const SizedBox(height: Space.sm),
               if (user == null)
@@ -259,8 +345,9 @@ class CommentsSection extends ConsumerWidget {
 }
 
 class _CommentTile extends StatelessWidget {
-  const _CommentTile({required this.comment});
+  const _CommentTile({required this.comment, this.onDelete});
   final Comment comment;
+  final VoidCallback? onDelete;
 
   @override
   Widget build(BuildContext context) {
@@ -300,6 +387,7 @@ class _CommentTile extends StatelessWidget {
               ],
             ),
           ),
+          if (onDelete != null) _DeleteButton(tooltip: context.l10n.deleteComment, onPressed: onDelete!),
         ],
       ),
     );

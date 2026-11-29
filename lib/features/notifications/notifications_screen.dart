@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/router/app_router.dart';
 import '../../app/theme/tokens.dart';
 import '../../core/widgets/collectible_image.dart';
 import '../../core/widgets/kit.dart';
@@ -130,7 +131,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                               unread: !notice.readOnServer && !read.contains(notice.id),
                               onTap: () {
                                 ref.read(readNoticesProvider.notifier).markRead(notice.id);
-                                if (notice.route != null) context.push(notice.route!);
+                                if (notice.route != null) context.push(Routes.overTabs(notice.route!));
                               },
                             ),
                           ),

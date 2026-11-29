@@ -65,6 +65,29 @@ class _CommunityDetailScreenState extends ConsumerState<CommunityDetailScreen> {
     }
   }
 
+  Future<void> _delete(Community community) async {
+    final l10n = context.l10n;
+    final ok = await confirmDialog(
+      context,
+      title: l10n.deleteCommunity,
+      body: l10n.deleteCommunityConfirm,
+      confirmLabel: l10n.delete,
+      destructive: true,
+    );
+    if (!ok || !mounted) return;
+    try {
+      await ref.read(communityRepositoryProvider).delete(community.id);
+      if (!mounted) return;
+      ref
+        ..invalidate(communitiesProvider)
+        ..invalidate(myCommunitiesProvider);
+      showToast(context, l10n.communityDeleted);
+      context.go(Routes.communities);
+    } catch (error) {
+      if (mounted) showToast(context, describeError(error, l10n), error: true);
+    }
+  }
+
   void _openItem(FeedItem item) {
     switch (item.type) {
       case FeedItemType.collectible:
@@ -115,7 +138,33 @@ class _CommunityDetailScreenState extends ConsumerState<CommunityDetailScreen> {
             child: CustomScrollView(
               keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
               slivers: [
-                _CoverAppBar(community: data, height: _coverHeight(context), collapsed: _collapsed),
+                _CoverAppBar(
+                  community: data,
+                  height: _coverHeight(context),
+                  collapsed: _collapsed,
+                  founderMenu: data.founderId == null || data.founderId != ref.watch(currentUserProvider)?.id
+                      ? null
+                      : PopupMenuButton<String>(
+                          onSelected: (value) =>
+                              value == 'edit' ? context.push(Routes.editCommunity(data.id)) : _delete(data),
+                          itemBuilder: (_) => [
+                            PopupMenuItem(
+                              value: 'edit',
+                              child: ListTile(
+                                leading: const Icon(Icons.edit_outlined),
+                                title: Text(l10n.editCommunity),
+                              ),
+                            ),
+                            PopupMenuItem(
+                              value: 'delete',
+                              child: ListTile(
+                                leading: Icon(Icons.delete_outline, color: context.brand.danger),
+                                title: Text(l10n.deleteCommunity),
+                              ),
+                            ),
+                          ],
+                        ),
+                ),
                 SliverToBoxAdapter(
                   child: ContentWidth(
                     child: Padding(
@@ -233,8 +282,11 @@ class _CommunityDetailScreenState extends ConsumerState<CommunityDetailScreen> {
 /// Cover photo with the community name, figures and membership on glass; the
 /// name moves to the toolbar once the cover scrolls away.
 class _CoverAppBar extends StatelessWidget {
-  const _CoverAppBar({required this.community, required this.height, required this.collapsed});
+  const _CoverAppBar({required this.community, required this.height, required this.collapsed, this.founderMenu});
   final Community community;
+
+  /// Shown to whoever founded the community.
+  final Widget? founderMenu;
   final double height;
   final bool collapsed;
 
@@ -262,6 +314,20 @@ class _CoverAppBar extends StatelessWidget {
           ),
         ),
       ),
+      actions: [
+        if (founderMenu case final menu?)
+          Padding(
+            padding: const EdgeInsets.only(right: Space.xs),
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: brand.surface,
+                shape: BoxShape.circle,
+                border: Border.all(color: brand.line),
+              ),
+              child: menu,
+            ),
+          ),
+      ],
       flexibleSpace: FlexibleSpaceBar(
         background: Stack(
           fit: StackFit.expand,

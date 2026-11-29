@@ -177,7 +177,7 @@ class _MyBidCard extends StatelessWidget {
       MyBidStatus.lost => (l10n.myBidLost, brand.muted, Icons.cancel_outlined),
     };
     return AppCard(
-      onTap: () => context.push(Routes.auction(auction.id)),
+      onTap: () => context.push(Routes.overTabs(Routes.auction(auction.id))),
       padding: const EdgeInsets.all(Space.sm),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -233,7 +233,7 @@ class _MyBidCard extends StatelessWidget {
               label: l10n.bidAgain,
               icon: Icons.gavel_outlined,
               color: brand.live,
-              onPressed: () => context.push(Routes.auction(auction.id)),
+              onPressed: () => context.push(Routes.overTabs(Routes.auction(auction.id))),
             ),
           ],
         ],

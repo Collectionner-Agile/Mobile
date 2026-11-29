@@ -9,6 +9,7 @@ class Community {
     this.memberCount = 0,
     this.postCount = 0,
     this.isJoined = false,
+    this.founderId,
   });
 
   final int id;
@@ -19,6 +20,9 @@ class Community {
   final int postCount;
   final bool isJoined;
 
+  /// Who may edit or delete it; null when the server does not say.
+  final int? founderId;
+
   Community copyWith({bool? isJoined, int? memberCount}) => Community(
     id: id,
     name: name,
@@ -27,6 +31,7 @@ class Community {
     memberCount: memberCount ?? this.memberCount,
     postCount: postCount,
     isJoined: isJoined ?? this.isJoined,
+    founderId: founderId,
   );
 
   factory Community.fromJson(JsonMap json) => Community(
@@ -37,6 +42,7 @@ class Community {
     memberCount: json.intOrNull('memberCount') ?? 0,
     postCount: json.intOrNull('postCount') ?? 0,
     isJoined: json.boolOr('isJoined', fallback: json.boolOr('joined')),
+    founderId: json.intOrNull('founderId'),
   );
 }
 
