@@ -380,7 +380,7 @@
   "passwordChanged": "Contraseña actualizada. Inicia sesión con la nueva.",
   "externalAccountPassword": "Tu acceso se gestiona con un proveedor externo; cambia las credenciales allí.",
   "deleteAccount": "Eliminar cuenta",
-  "deleteAccountBody": "Elimina tu cuenta y los datos asociados. Esta acción no se puede deshacer. Escribe tu contraseña actual para confirmar.",
+  "deleteAccountBody": "Borra tus datos personales y cierra tu cuenta. Tus piezas, fotos, notas, comentarios, reseñas e historial de subastas y ventas seguirán visibles como «Cuenta eliminada». No se puede deshacer. Escribe tu contraseña actual para confirmar.",
   "deleteAccountConfirm": "Eliminar definitivamente",
   "accountDeleted": "Cuenta eliminada.",
   "signOutConfirm": "¿Cerrar la sesión en este dispositivo?",
