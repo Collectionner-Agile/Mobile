@@ -92,7 +92,7 @@ class AuctionResultsScreen extends ConsumerWidget {
                     child: Reveal(
                       index: index + 1,
                       child: AppCard(
-                        onTap: () => context.push(Routes.auction(auction.id)),
+                        onTap: () => context.push(Routes.overTabs(Routes.auction(auction.id))),
                         padding: const EdgeInsets.all(Space.sm),
                         child: Row(
                           children: [

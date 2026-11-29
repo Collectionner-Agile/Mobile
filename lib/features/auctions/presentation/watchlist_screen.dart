@@ -88,7 +88,7 @@ class WatchlistScreen extends ConsumerWidget {
                         child: AuctionCard(
                           auction: auction,
                           trailing: FollowAuctionButton(auctionId: auction.id, size: 36),
-                          onTap: () => context.push(Routes.auction(auction.id)),
+                          onTap: () => context.push(Routes.overTabs(Routes.auction(auction.id))),
                         ),
                       ),
                     ),

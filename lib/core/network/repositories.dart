@@ -332,7 +332,9 @@ class SaleRepository {
   SaleRepository(this._api);
   final ApiClient _api;
 
-  Future<List<Sale>> active() => _api.get('$_v1/sales', (data) => parseList(data, Sale.fromJson));
+  /// Newest first; the server answers at most 100.
+  Future<List<Sale>> active() =>
+      _api.get('$_v1/sales', (data) => parseList(data, Sale.fromJson), query: {'limit': 100});
 
   Future<Sale> sale(int id) => _api.get('$_v1/sales/$id', (data) => parseObject(data, Sale.fromJson));
 

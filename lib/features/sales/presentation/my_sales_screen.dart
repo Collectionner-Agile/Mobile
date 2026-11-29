@@ -64,7 +64,9 @@ class _MySalesScreenState extends ConsumerState<MySalesScreen> {
                       for (final sale in list)
                         Padding(
                           padding: const EdgeInsets.only(bottom: Space.sm),
-                          child: ContentWidth(child: _SaleRow(sale: sale)),
+                          child: ContentWidth(
+                            child: SaleRow(sale: sale, onTap: () => context.push(Routes.sale(sale.id))),
+                          ),
                         ),
                     ],
                   ),
@@ -75,9 +77,14 @@ class _MySalesScreenState extends ConsumerState<MySalesScreen> {
   }
 }
 
-class _SaleRow extends StatelessWidget {
-  const _SaleRow({required this.sale});
+/// One operation in a list: the piece, where it stands and its price.
+class SaleRow extends StatelessWidget {
+  const SaleRow({super.key, required this.sale, required this.onTap, this.caption});
   final Sale sale;
+  final VoidCallback onTap;
+
+  /// A line under the name, such as who sells it.
+  final String? caption;
 
   @override
   Widget build(BuildContext context) {
@@ -91,7 +98,7 @@ class _SaleRow extends StatelessWidget {
     };
     final name = sale.collectibleName ?? '';
     return AppCard(
-      onTap: () => context.push(Routes.sale(sale.id)),
+      onTap: onTap,
       padding: const EdgeInsets.all(Space.sm),
       child: Row(
         children: [
@@ -111,6 +118,13 @@ class _SaleRow extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(name, style: context.text.titleSmall, maxLines: 1, overflow: TextOverflow.ellipsis),
+                if (caption case final caption?)
+                  Text(
+                    caption,
+                    style: context.text.bodySmall?.copyWith(color: brand.muted),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 const SizedBox(height: Space.xxs),
                 Wrap(
                   crossAxisAlignment: WrapCrossAlignment.center,
@@ -158,7 +172,7 @@ class SaleScreen extends ConsumerWidget {
             const SizedBox(height: Space.md),
             ContentWidth(
               child: OutlinedButton.icon(
-                onPressed: () => context.push(Routes.collectible(value.collectibleId)),
+                onPressed: () => context.push(Routes.overTabs(Routes.collectible(value.collectibleId))),
                 icon: const Icon(Icons.open_in_new_rounded, size: 18),
                 label: Text(l10n.viewPiece),
               ),

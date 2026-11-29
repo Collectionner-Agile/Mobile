@@ -60,7 +60,8 @@ class _SalePanelState extends ConsumerState<SalePanel> {
         ..invalidate(saleProvider(updated.id))
         ..invalidate(collectibleProvider(updated.collectibleId))
         ..invalidate(collectiblesProvider)
-        ..invalidate(mySalesProvider);
+        ..invalidate(mySalesProvider)
+        ..invalidate(activeSalesProvider);
       if (toast != null) showToast(context, toast(updated));
       widget.onChanged?.call(updated);
     } catch (error) {

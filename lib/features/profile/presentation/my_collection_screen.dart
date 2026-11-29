@@ -193,7 +193,7 @@ class _MyCollectionScreenState extends ConsumerState<MyCollectionScreen> {
                         index: index,
                         child: CollectibleCard(
                           item: shown[index],
-                          onTap: () => context.push(Routes.collectible(shown[index].id)),
+                          onTap: () => context.push(Routes.overTabs(Routes.collectible(shown[index].id))),
                         ),
                       ),
                     ),
@@ -216,7 +216,7 @@ class _PieceRow extends StatelessWidget {
     final l10n = context.l10n;
     final brand = context.brand;
     return AppCard(
-      onTap: () => context.push(Routes.collectible(item.id)),
+      onTap: () => context.push(Routes.overTabs(Routes.collectible(item.id))),
       padding: const EdgeInsets.all(Space.sm),
       child: Row(
         children: [

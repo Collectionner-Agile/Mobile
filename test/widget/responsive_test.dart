@@ -44,6 +44,7 @@ void main() {
     Routes.watchlist,
     Routes.myBids,
     Routes.myCollection,
+    Routes.forSale,
     Routes.mySales,
     '/sales/30',
     Routes.auctionCalendar,
@@ -69,7 +70,18 @@ void main() {
           final app = await pumpApp(
             tester,
             backend: Fixtures.standardBackend()
-              ..json('GET', '/api/v1/collectibles/9', {...Fixtures.collectible(id: 9), 'ownerId': 1}),
+              ..json('GET', '/api/v1/collectibles/9', {...Fixtures.collectible(id: 9), 'ownerId': 1})
+              ..json('GET', '/api/v1/sales', [
+                {
+                  'id': 30,
+                  'collectibleId': 2,
+                  'collectibleName': 'The Legend of Zelda: Ocarina of Time, edición de coleccionista',
+                  'sellerId': 2,
+                  'sellerName': 'coleccionista_con_un_nombre_bastante_largo',
+                  'price': 123456.5,
+                  'status': 'active',
+                },
+              ]),
             signedIn: true,
             size: entry.value,
             textScale: scale,

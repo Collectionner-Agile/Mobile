@@ -313,7 +313,7 @@ class _CategoryDetailScreenState extends ConsumerState<CategoryDetailScreen> {
                         index: index,
                         child: CollectibleCard(
                           item: pieces[index],
-                          onTap: () => context.push(Routes.collectible(pieces[index].id)),
+                          onTap: () => context.push(Routes.overTabs(Routes.collectible(pieces[index].id))),
                         ),
                       ),
                     ),

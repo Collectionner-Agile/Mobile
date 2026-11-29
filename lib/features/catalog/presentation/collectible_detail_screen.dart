@@ -160,7 +160,8 @@ class _DetailBodyState extends ConsumerState<_DetailBody> {
     ref
       ..invalidate(collectibleProvider(widget.item.id))
       ..invalidate(collectiblesProvider)
-      ..invalidate(mySalesProvider);
+      ..invalidate(mySalesProvider)
+      ..invalidate(activeSalesProvider);
     showToast(context, context.l10n.saleCreated);
   }
 
@@ -612,7 +613,7 @@ class _Related extends ConsumerWidget {
             itemBuilder: (context, index) => CollectibleCard(
               width: width,
               item: related[index],
-              onTap: () => context.push(Routes.collectible(related[index].id)),
+              onTap: () => context.push(Routes.overTabs(Routes.collectible(related[index].id))),
             ),
           ),
         ),

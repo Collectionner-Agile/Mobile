@@ -232,7 +232,7 @@ class _Slot extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         AppCard(
-          onTap: () => context.push(Routes.collectible(piece.id)),
+          onTap: () => context.push(Routes.overTabs(Routes.collectible(piece.id))),
           padding: EdgeInsets.zero,
           child: AspectRatio(
             aspectRatio: 1,
