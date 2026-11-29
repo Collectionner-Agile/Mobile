@@ -38,6 +38,8 @@ void main() {
     '/catalog/item/1/edit',
     '/auctions/7',
     '/communities/1',
+    // Another person's note: the edit form is refused.
+    '/posts/1/edit',
     // Full-screen route opened over a tab whose stack holds grid + detail.
     Routes.scanResult,
     Routes.notifications,

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/providers.dart';
+import '../../../app/router/app_router.dart';
 import '../../../app/theme/tokens.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/ui.dart';
@@ -47,12 +48,18 @@ class PostDetailScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(
         actions: [
-          if (post.value != null && user?.id == post.value!.authorId)
+          if (post.value != null && user?.id == post.value!.authorId) ...[
+            IconButton(
+              tooltip: l10n.editPost,
+              icon: const Icon(Icons.edit_outlined),
+              onPressed: () => context.push(Routes.editPost(id)),
+            ),
             IconButton(
               tooltip: l10n.deletePost,
               icon: Icon(Icons.delete_outline, color: brand.danger),
               onPressed: () => _delete(context, ref, post.value!),
             ),
+          ],
         ],
       ),
       body: AsyncSwitch(

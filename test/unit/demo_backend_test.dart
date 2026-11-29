@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:collectionner/core/demo/demo_backend.dart';
 import 'package:collectionner/core/network/api_client.dart';
@@ -76,6 +77,26 @@ void main() {
     final after = await catalog.collectible(before.id);
     expect(after.name, 'Nombre corregido');
     expect(after.primaryImageUrl, before.primaryImageUrl);
+  });
+
+  test('a new profile picture stays on the demo account', () async {
+    final auth = AuthRepository(api);
+    final updated = await auth.uploadAvatar(Uint8List.fromList([1, 2, 3]));
+    expect(updated.avatarUrl, 'data:image/jpeg;base64,AQID');
+    expect((await auth.me()).avatarUrl, updated.avatarUrl);
+  });
+
+  test('a comment and a note can be corrected and removed in the demo', () async {
+    final communities = CommunityRepository(api);
+    final piece = (await CatalogRepository(api).collectibles()).first;
+    final added = await CatalogRepository(api).addComment(piece.id, 'Para borrar');
+    await communities.deleteComment(added.id);
+    expect((await CatalogRepository(api).comments(piece.id)).map((c) => c.id), isNot(contains(added.id)));
+
+    final note = await communities.createPost(communityId: 1, title: 'Antes', content: 'Contenido de prueba');
+    await communities.updatePost(note.id, title: 'Después', content: 'Contenido corregido');
+    expect((await communities.post(note.id)).title, 'Después');
+    expect((await communities.feed(1)).map((item) => item.title), contains('Después'));
   });
 
   test('recognition reports unavailable instead of pretending to analyse', () async {

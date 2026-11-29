@@ -114,6 +114,13 @@ class AuthRepository {
   Future<void> deleteAccount(String currentPassword) =>
       _api.post('$_v1/auth/delete-account', (_) {}, body: {'currentPassword': currentPassword});
 
+  /// Replaces the profile picture; [jpegBytes] at most 2 MB.
+  Future<AppUser> uploadAvatar(Uint8List jpegBytes) => _api.put(
+    '$_v1/users/me/avatar',
+    (data) => parseObject(data, AppUser.fromJson),
+    body: {'contentType': 'image/jpeg', 'content': base64Encode(jpegBytes)},
+  );
+
   Future<AppUser> updateProfile({required String name, String? bio, String? location, String? avatarUrl}) => _api.put(
     '$_v1/users/me',
     (data) => parseObject(data, AppUser.fromJson),
@@ -219,6 +226,8 @@ class CatalogRepository {
 
   Future<List<Review>> reviews(int collectibleId) =>
       _api.get('$_v1/collectibles/$collectibleId/reviews', (data) => parseList(data, Review.fromJson));
+
+  Future<void> deleteReview(int id) => _api.delete('$_v1/reviews/$id');
 
   Future<Review> addReview(int collectibleId, String content, int rating) => _api.post(
     '$_v1/collectibles/$collectibleId/reviews',
@@ -396,7 +405,16 @@ class CommunityRepository {
 
   Future<Post> post(int id) => _api.get('$_v1/posts/$id', (data) => parseObject(data, Post.fromJson));
 
+  Future<Post> updatePost(int id, {required String title, required String content}) => _api.put(
+    '$_v1/posts/$id',
+    (data) => parseObject(data, Post.fromJson),
+    body: {'title': title, 'content': content},
+  );
+
   Future<void> deletePost(int id) => _api.delete('$_v1/posts/$id');
+
+  /// Works for comments on notes and on pieces; only the author may.
+  Future<void> deleteComment(int id) => _api.delete('$_v1/comments/$id');
 
   Future<List<Comment>> postComments(int postId) =>
       _api.get('$_v1/posts/$postId/comments', (data) => parseList(data, Comment.fromJson));

@@ -9,6 +9,7 @@ import '../../../core/utils/formatters.dart';
 import '../../../core/utils/validators.dart';
 import '../../../core/widgets/ui.dart';
 import '../application/community_providers.dart';
+import '../domain/community_models.dart';
 
 /// Shared scaffold for the two simple publishing forms of this feature.
 class _FormPage extends StatelessWidget {
@@ -133,9 +134,11 @@ class _CreateCommunityScreenState extends ConsumerState<CreateCommunityScreen> {
   }
 }
 
+/// The form of a note: shares a new one in [communityId], or corrects [editing].
 class CreatePostScreen extends ConsumerStatefulWidget {
-  const CreatePostScreen({super.key, required this.communityId});
+  const CreatePostScreen({super.key, required this.communityId, this.editing});
   final int communityId;
+  final Post? editing;
 
   @override
   ConsumerState<CreatePostScreen> createState() => _CreatePostScreenState();
@@ -143,8 +146,8 @@ class CreatePostScreen extends ConsumerStatefulWidget {
 
 class _CreatePostScreenState extends ConsumerState<CreatePostScreen> {
   final _form = GlobalKey<FormState>();
-  final _title = TextEditingController();
-  final _content = TextEditingController();
+  late final _title = TextEditingController(text: widget.editing?.title);
+  late final _content = TextEditingController(text: widget.editing?.content);
   bool _busy = false;
   String? _error;
 
@@ -153,6 +156,19 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> {
     _title.dispose();
     _content.dispose();
     super.dispose();
+  }
+
+  Future<void> _saveChanges(Post note) async {
+    await ref
+        .read(communityRepositoryProvider)
+        .updatePost(note.id, title: _title.text.trim(), content: _content.text.trim());
+    if (!mounted) return;
+    ref.invalidate(postProvider(note.id));
+    if (note.communityId case final communityId?) {
+      ref.invalidate(communityFeedProvider((id: communityId, query: '')));
+    }
+    showToast(context, context.l10n.itemUpdated);
+    context.canPop() ? context.pop() : context.go(Routes.post(note.id));
   }
 
   Future<void> _submit() async {
@@ -164,6 +180,10 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> {
       _error = null;
     });
     try {
+      if (widget.editing case final note?) {
+        await _saveChanges(note);
+        return;
+      }
       final post = await ref
           .read(communityRepositoryProvider)
           .createPost(communityId: widget.communityId, title: _title.text.trim(), content: _content.text.trim());
@@ -185,8 +205,9 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> {
     final l10n = context.l10n;
     final validators = Validators(l10n);
     final community = ref.watch(communityProvider(widget.communityId)).value;
+    final editing = widget.editing != null;
     return _FormPage(
-      title: l10n.newPost,
+      title: editing ? l10n.editPost : l10n.newPost,
       intro: community?.name ?? '',
       form: _form,
       fields: [
@@ -210,7 +231,12 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> {
         ),
         if (_error != null) Text(_error!, style: context.text.bodyMedium?.copyWith(color: context.brand.danger)),
       ],
-      footer: BusyButton(label: l10n.send, icon: Icons.send_rounded, busy: _busy, onPressed: _submit),
+      footer: BusyButton(
+        label: editing ? l10n.saveChanges : l10n.send,
+        icon: editing ? Icons.check : Icons.send_rounded,
+        busy: _busy,
+        onPressed: _submit,
+      ),
     );
   }
 }

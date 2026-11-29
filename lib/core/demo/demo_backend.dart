@@ -89,6 +89,9 @@ class DemoBackend implements HttpClientAdapter {
       case ('GET', ['users', _]):
         final user = map('users')['${idAt(1)}'];
         return user == null ? _notFound() : (200, user);
+      case ('PUT', ['users', 'me', 'avatar']):
+        me['avatarUrl'] = 'data:${body['contentType']};base64,${body['content']}';
+        return (200, me);
       case ('PUT', ['users', 'me']) || ('PATCH', ['users', 'me']):
         me.addAll(body);
         return (200, me);
@@ -332,6 +335,30 @@ class DemoBackend implements HttpClientAdapter {
       case ('GET', ['posts', _]):
         final post = map('posts')['${idAt(1)}'];
         return post == null ? _notFound() : (200, post);
+      case ('PUT', ['posts', _]):
+        final post = map('posts')['${idAt(1)}'] as Map<String, dynamic>?;
+        if (post == null) return _notFound();
+        post.addAll(body);
+        for (final feed in map('feeds').values) {
+          for (final item in (feed as List<dynamic>).cast<Map<String, dynamic>>()) {
+            if (item['id'] == idAt(1) && item['itemType'] == 'post') {
+              item.addAll({'title': post['title'], 'description': post['content']});
+            }
+          }
+        }
+        return (200, post);
+      case ('DELETE', ['comments', _]):
+        for (final key in ['comments', 'postComments']) {
+          for (final thread in map(key).values) {
+            (thread as List<dynamic>).removeWhere((c) => (c as Map)['id'] == idAt(1));
+          }
+        }
+        return (204, null);
+      case ('DELETE', ['reviews', _]):
+        for (final reviews in map('reviews').values) {
+          (reviews as List<dynamic>).removeWhere((r) => (r as Map)['id'] == idAt(1));
+        }
+        return (204, null);
       case ('DELETE', ['posts', _]):
         map('posts').remove('${idAt(1)}');
         for (final feed in map('feeds').values) {
