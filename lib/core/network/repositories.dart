@@ -387,6 +387,16 @@ class CommunityRepository {
     body: {'name': name, 'description': description},
   );
 
+  /// Founder only. The cover image is kept.
+  Future<Community> update(int id, {required String name, required String description}) => _api.put(
+    '$_v1/communities/$id',
+    (data) => parseObject(data, Community.fromJson),
+    body: {'name': name, 'description': description},
+  );
+
+  /// Founder only; the server refuses a community with auctions.
+  Future<void> delete(int id) => _api.delete('$_v1/communities/$id');
+
   Future<void> join(int id) => _api.post('$_v1/communities/$id/join', (_) {});
 
   Future<void> leave(int id) => _api.delete('$_v1/communities/$id/join');

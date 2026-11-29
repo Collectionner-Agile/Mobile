@@ -21,6 +21,7 @@ import '../../features/collectors/collector_profile_screen.dart';
 import '../../features/communities/presentation/communities_screen.dart';
 import '../../features/communities/presentation/community_detail_screen.dart';
 import '../../features/communities/presentation/community_forms.dart';
+import '../../features/communities/presentation/edit_community_screen.dart';
 import '../../features/communities/presentation/edit_post_screen.dart';
 import '../../features/communities/presentation/post_detail_screen.dart';
 import '../../features/compare/compare_screen.dart';
@@ -107,6 +108,7 @@ abstract final class Routes {
   static String auction(int id) => '/auctions/$id';
   static String sale(int id) => '/sales/$id';
   static String community(int id) => '/communities/$id';
+  static String editCommunity(int id) => '/communities/$id/edit';
   static String newPost(int communityId) => '/communities/$communityId/post';
   static String post(int id) => '/posts/$id';
   static String editPost(int id) => '/posts/$id/edit';
@@ -117,7 +119,7 @@ abstract final class Routes {
       location == publishCollectible ||
       RegExp(r'^/catalog/item/\d+/edit$').hasMatch(location) ||
       location == newCommunity ||
-      RegExp(r'^/communities/\d+/post$').hasMatch(location) ||
+      RegExp(r'^/communities/\d+/(post|edit)$').hasMatch(location) ||
       RegExp(r'^/posts/\d+/edit$').hasMatch(location) ||
       location == changePassword ||
       RegExp(r'^/sales/\d+$').hasMatch(location);
@@ -243,6 +245,11 @@ final routerProvider = Provider<GoRouter>((ref) {
         parentNavigatorKey: _rootKey,
         path: Routes.newCommunity,
         builder: (_, _) => const CreateCommunityScreen(),
+      ),
+      GoRoute(
+        parentNavigatorKey: _rootKey,
+        path: '/communities/:id/edit',
+        builder: (_, state) => EditCommunityScreen(id: _id(state)),
       ),
       GoRoute(
         parentNavigatorKey: _rootKey,

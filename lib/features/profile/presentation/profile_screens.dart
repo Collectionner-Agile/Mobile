@@ -1,20 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:image_picker/image_picker.dart';
 import 'package:go_router/go_router.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../../../app/providers.dart';
 import '../../../app/router/app_router.dart';
 import '../../../app/theme/tokens.dart';
+import '../../../core/media/image_pipeline.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/utils/validators.dart';
 import '../../../core/widgets/collectible_image.dart';
 import '../../../core/widgets/glass.dart';
+import '../../../core/widgets/kit.dart';
 import '../../../core/widgets/motion.dart';
 import '../../../core/widgets/ui.dart';
-import '../application/avatar_photo.dart';
-import '../../../core/widgets/kit.dart';
-import '../../../core/media/image_pipeline.dart';
 import '../../auth/application/session_controller.dart';
 import '../../auth/domain/user.dart';
 import '../../catalog/application/catalog_providers.dart';
@@ -22,6 +21,7 @@ import '../../catalog/domain/catalog_models.dart';
 import '../../catalog/presentation/widgets/collectible_card.dart';
 import '../../communities/application/community_providers.dart';
 import '../../communities/presentation/widgets/community_tile.dart';
+import '../application/avatar_photo.dart';
 
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});

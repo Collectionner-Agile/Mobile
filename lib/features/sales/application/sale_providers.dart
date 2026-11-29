@@ -8,9 +8,7 @@ final saleProvider = FutureProvider.autoDispose.family<Sale, int>(
 );
 
 /// What anyone can buy right now.
-final activeSalesProvider = FutureProvider.autoDispose<List<Sale>>(
-  (ref) => ref.watch(saleRepositoryProvider).active(),
-);
+final activeSalesProvider = FutureProvider.autoDispose<List<Sale>>((ref) => ref.watch(saleRepositoryProvider).active());
 
 /// The signed-in user's operations; [role] is `buyer` or `seller`.
 final mySalesProvider = FutureProvider.autoDispose.family<List<Sale>, String>(

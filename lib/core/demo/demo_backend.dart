@@ -335,6 +335,14 @@ class DemoBackend implements HttpClientAdapter {
       case ('GET', ['posts', _]):
         final post = map('posts')['${idAt(1)}'];
         return post == null ? _notFound() : (200, post);
+      case ('PUT', ['communities', _]):
+        final community = byId('communities', idAt(1));
+        if (community == null) return _notFound();
+        community.addAll(body);
+        return (200, community);
+      case ('DELETE', ['communities', _]):
+        list('communities').removeWhere((c) => (c as Map)['id'] == idAt(1));
+        return (204, null);
       case ('PUT', ['posts', _]):
         final post = map('posts')['${idAt(1)}'] as Map<String, dynamic>?;
         if (post == null) return _notFound();

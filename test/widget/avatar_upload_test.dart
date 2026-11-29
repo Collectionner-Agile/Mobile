@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -15,8 +16,7 @@ import '../support/harness.dart';
 /// Changing the profile picture. The camera and gallery are replaced by fixed bytes.
 void main() {
   // A 1x1 PNG: enough for the picture to be drawn.
-  const pixel =
-      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhWMjWgAAAABJRU5ErkJggg==';
+  const pixel = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhWMjWgAAAABJRU5ErkJggg==';
   const stored = 'data:image/jpeg;base64,$pixel';
 
   Future<TestApp> openEditProfile(
@@ -30,7 +30,7 @@ void main() {
       signedIn: true,
       overrides: [avatarPhotoProvider.overrideWithValue(pick)],
     );
-    app.container.read(routerProvider).push(Routes.editProfile);
+    unawaited(app.container.read(routerProvider).push(Routes.editProfile));
     await settle(tester);
     return app;
   }

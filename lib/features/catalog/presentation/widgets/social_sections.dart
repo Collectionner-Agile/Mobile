@@ -260,12 +260,7 @@ class _ReviewSheetState extends ConsumerState<_ReviewSheet> {
 
 /// Comment thread used by collectibles and community posts.
 class CommentsSection extends ConsumerWidget {
-  const CommentsSection._({
-    required this.provider,
-    required this.post,
-    required this.delete,
-    required this.invalidate,
-  });
+  const CommentsSection._({required this.provider, required this.post, required this.delete, required this.invalidate});
 
   factory CommentsSection.collectible({required int collectibleId}) => CommentsSection._(
     provider: collectibleCommentsProvider(collectibleId),

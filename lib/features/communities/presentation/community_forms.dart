@@ -56,8 +56,10 @@ class _FormPage extends StatelessWidget {
   );
 }
 
+/// The form of a community: founds a new one, or corrects [editing].
 class CreateCommunityScreen extends ConsumerStatefulWidget {
-  const CreateCommunityScreen({super.key});
+  const CreateCommunityScreen({super.key, this.editing});
+  final Community? editing;
 
   @override
   ConsumerState<CreateCommunityScreen> createState() => _CreateCommunityScreenState();
@@ -65,8 +67,8 @@ class CreateCommunityScreen extends ConsumerStatefulWidget {
 
 class _CreateCommunityScreenState extends ConsumerState<CreateCommunityScreen> {
   final _form = GlobalKey<FormState>();
-  final _name = TextEditingController();
-  final _description = TextEditingController();
+  late final _name = TextEditingController(text: widget.editing?.name);
+  late final _description = TextEditingController(text: widget.editing?.description);
   bool _busy = false;
   String? _error;
 
@@ -75,6 +77,19 @@ class _CreateCommunityScreenState extends ConsumerState<CreateCommunityScreen> {
     _name.dispose();
     _description.dispose();
     super.dispose();
+  }
+
+  Future<void> _saveChanges(Community community) async {
+    await ref
+        .read(communityRepositoryProvider)
+        .update(community.id, name: _name.text.trim(), description: _description.text.trim());
+    if (!mounted) return;
+    ref
+      ..invalidate(communityProvider(community.id))
+      ..invalidate(communitiesProvider)
+      ..invalidate(myCommunitiesProvider);
+    showToast(context, context.l10n.itemUpdated);
+    context.canPop() ? context.pop() : context.go(Routes.community(community.id));
   }
 
   Future<void> _submit() async {
@@ -86,6 +101,10 @@ class _CreateCommunityScreenState extends ConsumerState<CreateCommunityScreen> {
       _error = null;
     });
     try {
+      if (widget.editing case final community?) {
+        await _saveChanges(community);
+        return;
+      }
       final created = await ref.read(communityRepositoryProvider).create(_name.text.trim(), _description.text.trim());
       ref
         ..invalidate(communitiesProvider)
@@ -104,9 +123,10 @@ class _CreateCommunityScreenState extends ConsumerState<CreateCommunityScreen> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final validators = Validators(l10n);
+    final editing = widget.editing != null;
     return _FormPage(
-      title: l10n.createCommunity,
-      intro: l10n.createCommunityIntro,
+      title: editing ? l10n.editCommunity : l10n.createCommunity,
+      intro: editing ? l10n.editCommunityIntro : l10n.createCommunityIntro,
       form: _form,
       fields: [
         TextFormField(
@@ -129,7 +149,12 @@ class _CreateCommunityScreenState extends ConsumerState<CreateCommunityScreen> {
         ),
         if (_error != null) Text(_error!, style: context.text.bodyMedium?.copyWith(color: context.brand.danger)),
       ],
-      footer: BusyButton(label: l10n.createCommunity, icon: Icons.add, busy: _busy, onPressed: _submit),
+      footer: BusyButton(
+        label: editing ? l10n.saveChanges : l10n.createCommunity,
+        icon: editing ? Icons.check : Icons.add,
+        busy: _busy,
+        onPressed: _submit,
+      ),
     );
   }
 }

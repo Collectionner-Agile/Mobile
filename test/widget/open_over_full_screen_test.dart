@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:collectionner/app/router/app_router.dart';
 import 'package:collectionner/features/auctions/presentation/auction_detail_screen.dart';
 import 'package:collectionner/features/catalog/presentation/collectible_detail_screen.dart';
@@ -35,7 +37,7 @@ void main() {
       final router = app.container.read(routerProvider);
       router.go(Routes.catalog);
       await settle(tester);
-      router.push(screen);
+      unawaited(router.push(screen));
       await settle(tester);
 
       final target = find.text(label).last;

@@ -7,26 +7,33 @@ import '../support/harness.dart';
 
 /// Browsing what other collectors sell at a fixed price.
 void main() {
-  Map<String, Object?> sale({int id = 30, int pieceId = 2, String name = 'Charizard Holo Base Set', String status = 'active'}) =>
-      {
-        'id': id,
-        'collectibleId': pieceId,
-        'collectibleName': name,
-        'collectibleImage': null,
-        'sellerId': 2,
-        'sellerName': 'galaxy_builder',
-        'buyerId': status == 'active' ? null : 1,
-        'price': 2100,
-        'status': status,
-        'sellerConfirmed': false,
-        'buyerConfirmed': false,
-        'createdAt': '2026-11-20T10:00:00Z',
-      };
+  Map<String, Object?> sale({
+    int id = 30,
+    int pieceId = 2,
+    String name = 'Charizard Holo Base Set',
+    String status = 'active',
+  }) => {
+    'id': id,
+    'collectibleId': pieceId,
+    'collectibleName': name,
+    'collectibleImage': null,
+    'sellerId': 2,
+    'sellerName': 'galaxy_builder',
+    'buyerId': status == 'active' ? null : 1,
+    'price': 2100,
+    'status': status,
+    'sellerConfirmed': false,
+    'buyerConfirmed': false,
+    'createdAt': '2026-11-20T10:00:00Z',
+  };
 
   testWidgets('a guest opens the pieces on sale from the catalogue and one of them', (tester) async {
     final backend = Fixtures.standardBackend()
       ..json('GET', '/api/v1/sales', [sale(), sale(id: 31, pieceId: 3, name: 'Reloj Omega Seamaster 1968')])
-      ..json('GET', '/api/v1/collectibles/3', {...Fixtures.collectible(id: 3, name: 'Reloj Omega Seamaster 1968'), 'saleId': 31})
+      ..json('GET', '/api/v1/collectibles/3', {
+        ...Fixtures.collectible(id: 3, name: 'Reloj Omega Seamaster 1968'),
+        'saleId': 31,
+      })
       ..json('GET', '/api/v1/sales/31', sale(id: 31, pieceId: 3, name: 'Reloj Omega Seamaster 1968'));
     final app = await pumpApp(tester, backend: backend);
     app.container.read(routerProvider).go(Routes.catalog);
@@ -75,7 +82,10 @@ void main() {
     var current = sale();
     final backend = Fixtures.standardBackend()
       ..on('GET', '/api/v1/sales', (_) => FakeReply(200, current['status'] == 'active' ? [current] : <Object>[]))
-      ..json('GET', '/api/v1/collectibles/2', {...Fixtures.collectible(id: 2, name: 'Charizard Holo Base Set'), 'saleId': 30})
+      ..json('GET', '/api/v1/collectibles/2', {
+        ...Fixtures.collectible(id: 2, name: 'Charizard Holo Base Set'),
+        'saleId': 30,
+      })
       ..on('GET', '/api/v1/sales/30', (_) => FakeReply(200, current))
       ..on('POST', '/api/v1/sales/30/purchase', (_) {
         current = sale(status: 'reserved');
