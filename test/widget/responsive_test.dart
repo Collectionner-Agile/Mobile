@@ -33,6 +33,9 @@ void main() {
     Routes.login,
     Routes.register,
     '/catalog/item/1',
+    // The edit form (piece 9 is the signed-in user's) and its refusal.
+    '/catalog/item/9/edit',
+    '/catalog/item/1/edit',
     '/auctions/7',
     '/communities/1',
     // Full-screen route opened over a tab whose stack holds grid + detail.
@@ -65,6 +68,8 @@ void main() {
         testWidgets('${entry.key} · text ${scale}x · $language/$theme: no overflow', (tester) async {
           final app = await pumpApp(
             tester,
+            backend: Fixtures.standardBackend()
+              ..json('GET', '/api/v1/collectibles/9', {...Fixtures.collectible(id: 9), 'ownerId': 1}),
             signedIn: true,
             size: entry.value,
             textScale: scale,

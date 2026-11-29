@@ -13,6 +13,7 @@ import '../../features/auth/application/session_controller.dart';
 import '../../features/auth/presentation/auth_screens.dart';
 import '../../features/catalog/presentation/catalog_screen.dart';
 import '../../features/catalog/presentation/collectible_detail_screen.dart';
+import '../../features/catalog/presentation/edit_collectible_screen.dart';
 import '../../features/catalog/presentation/publish_collectible_screen.dart';
 import '../../features/catalog/presentation/share_piece_screen.dart';
 import '../../features/categories/categories_screen.dart';
@@ -88,6 +89,7 @@ abstract final class Routes {
   static const newCommunity = '/communities/new';
 
   static String collectible(int id) => '/catalog/item/$id';
+  static String editCollectible(int id) => '/catalog/item/$id/edit';
   static String category(String name) => '/categories/${Uri.encodeComponent(name)}';
   static String sharePiece(int id) => '/share/$id';
   static String collector(int id, {String? name}) =>
@@ -102,6 +104,7 @@ abstract final class Routes {
   static bool isProtected(String location) =>
       location.startsWith(profile) ||
       location == publishCollectible ||
+      RegExp(r'^/catalog/item/\d+/edit$').hasMatch(location) ||
       location == newCommunity ||
       RegExp(r'^/communities/\d+/post$').hasMatch(location) ||
       location == changePassword ||
@@ -218,6 +221,11 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: Routes.publishCollectible,
         builder: (_, state) =>
             PublishCollectibleScreen(prefill: state.extra is PublishPrefill ? state.extra! as PublishPrefill : null),
+      ),
+      GoRoute(
+        parentNavigatorKey: _rootKey,
+        path: '/catalog/item/:id/edit',
+        builder: (_, state) => EditCollectibleScreen(id: _id(state)),
       ),
       GoRoute(
         parentNavigatorKey: _rootKey,

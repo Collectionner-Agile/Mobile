@@ -62,6 +62,9 @@ class Collectible {
   final List<String> completeness;
   final DateTime? createdAt;
 
+  /// In an auction or a sale: what buyers are looking at must not change under them.
+  bool get isInProcess => isLinkedToProcess || auctionId != null || saleId != null;
+
   /// Cover image: the explicit primary image, else the first uploaded photo.
   String? get coverUrl => primaryImageUrl ?? (media.isNotEmpty ? media.first.url : null);
 
