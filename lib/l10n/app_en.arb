@@ -380,7 +380,7 @@
   "passwordChanged": "Password updated. Sign in with the new one.",
   "externalAccountPassword": "Your sign-in is managed by an external provider; change credentials there.",
   "deleteAccount": "Delete account",
-  "deleteAccountBody": "Deletes your account and associated data. This cannot be undone. Enter your current password to confirm.",
+  "deleteAccountBody": "Erases your personal data and closes your account. Your pieces, photos, notes, comments, reviews and auction and sales history stay visible under a deleted account. This cannot be undone. Enter your current password to confirm.",
   "deleteAccountConfirm": "Delete permanently",
   "accountDeleted": "Account deleted.",
   "signOutConfirm": "Sign out on this device?",
