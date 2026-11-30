@@ -1,4 +1,7 @@
+import 'dart:convert';
+
 import 'package:collectionner/app/router/app_router.dart';
+import 'package:collectionner/core/widgets/collectible_image.dart';
 import 'package:collectionner/features/catalog/presentation/publish_collectible_screen.dart';
 import 'package:collectionner/features/favorites/favorites.dart';
 import 'package:collectionner/features/recognition/application/scan_controller.dart';
@@ -246,6 +249,50 @@ void main() {
     }
   });
 
+  group('a confirmed match that is wrong', () {
+    const wrong = 'No es esta: registrar mi pieza';
+
+    for (final (reason, status, action, extra) in [
+      ('OWN_NOT_OFFERED', 'unavailable', 'view_record', <String, Object?>{'owned_by_me': true}),
+      ('OWN_ON_SALE', 'available', 'view_record', {'owned_by_me': true, 'sale_id': 12, 'sale_status': 'active'}),
+      ('OWN_OPEN_AUCTION', 'available', 'view_record', {'owned_by_me': true, 'auction_id': 7, 'auction_open': true}),
+      ('NOT_OFFERED', 'unavailable', 'view_record', <String, Object?>{}),
+      ('ON_SALE', 'available', 'view_record', {'sale_id': 12, 'sale_status': 'active'}),
+      ('SALE_RESERVED', 'unavailable', 'view_record', {'sale_id': 12, 'sale_status': 'reserved'}),
+      ('OPEN_AUCTION', 'available', 'place_bid', {'auction_id': 7, 'auction_open': true}),
+    ]) {
+      testWidgets('$reason still lets you register what you scanned', (tester) async {
+        final app = await _show(tester, _answer(status: status, action: action, reason: reason, match: extra));
+
+        await _tap(tester, wrong);
+
+        // What the camera saw, not the record it was mistaken for.
+        expect(_prefill(tester).name, 'Lego Millennium Falcon');
+        expect(_prefill(tester).photoPath, '/tmp/photo.jpg');
+        final sent = app.backend.requests.lastWhere((r) => r.uri.path == '/api/v1/recognition/a1/feedback').data;
+        expect(sent, {'verdict': 'incorrect', 'implicit': true});
+      });
+    }
+
+    testWidgets('is offered next to the other steps, before the details of the photo', (tester) async {
+      await _show(
+        tester,
+        _answer(status: 'unavailable', action: 'view_record', reason: 'OWN_NOT_OFFERED', match: {'owned_by_me': true}),
+        size: const Size(412, 915),
+      );
+
+      final details = tester.getTopLeft(find.text('Texto visible', skipOffstage: false)).dy;
+      expect(tester.getTopLeft(find.text(wrong, skipOffstage: false)).dy, lessThan(details));
+    });
+
+    testWidgets('is not repeated while the match is still being chosen', (tester) async {
+      await _show(tester, _answer(status: 'requires_verification', action: 'review_matches', reason: 'WEAK_MATCH'));
+
+      _expectAll(['Ninguna es: registrar mi pieza']);
+      _expectNone([wrong]);
+    });
+  });
+
   testWidgets('after saying it is wrong, the corrected piece can be registered', (tester) async {
     await _show(tester, _answer(status: 'unavailable', action: 'view_record', reason: 'NOT_OFFERED'));
 
@@ -281,6 +328,66 @@ void main() {
       await _tap(tester, 'Registrar esta pieza');
       expect(_prefill(tester).analysisId, 'a1');
       expect(_prefill(tester).photoPath, isNull, reason: 'the photo of a past scan may be gone');
+    });
+
+    // A 1x1 PNG: pieces' own photos travel inside the answer, and are too big to keep in the history.
+    const photo =
+        'data:image/png;base64,'
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+
+    Map<String, Object?> withPhotos() {
+      final json = _answer(
+        status: 'requires_verification',
+        action: 'review_matches',
+        reason: 'AMBIGUOUS_MATCH',
+        match: {'image_url': photo},
+      );
+      json['alternatives'] = [
+        {'collectible_id': 2, 'name': 'Charizard Holo Base Set', 'score': 0.74, 'image_url': photo},
+      ];
+      return json;
+    }
+
+    Finder showing(String url) => find.byWidgetPredicate((widget) => widget is CollectibleImage && widget.url == url);
+
+    Iterable<String> pieceRequests(TestApp app) => app.backend.requests
+        .map((request) => request.uri.path)
+        .where((path) => RegExp(r'^/api/v1/collectibles/\d+$').hasMatch(path));
+
+    testWidgets("a past result shows the pieces' photos again", (tester) async {
+      final app = await pumpApp(tester, signedIn: true, size: const Size(412, 2600));
+      for (final id in [4, 2]) {
+        app.backend.json('GET', '/api/v1/collectibles/$id', Fixtures.collectible(id: id)..['primaryImageUrl'] = photo);
+      }
+      await app.container.read(scanHistoryProvider.notifier).record(RecognitionResult.fromJson(withPhotos()));
+      expect(jsonEncode(app.container.read(scanHistoryProvider).first.result), isNot(contains('data:')));
+      await openHistory(tester, app);
+
+      await _tap(tester, 'Lego Millennium Falcon');
+
+      expect(showing(photo), findsNWidgets(2));
+    });
+
+    testWidgets('a piece that cannot be loaded any more keeps an illustration', (tester) async {
+      final app = await pumpApp(tester, signedIn: true, size: const Size(412, 2600));
+      for (final id in [4, 2]) {
+        app.backend.json('GET', '/api/v1/collectibles/$id', {'detail': 'gone'}, status: 404);
+      }
+      await app.container.read(scanHistoryProvider.notifier).record(RecognitionResult.fromJson(withPhotos()));
+      await openHistory(tester, app);
+
+      await _tap(tester, 'Lego Millennium Falcon');
+
+      expect(tester.takeException(), isNull);
+      expect(showing(photo), findsNothing);
+      expect(showing('/assets/collectibles/records/star-destroyer-model.webp'), findsOneWidget);
+    });
+
+    testWidgets('a result just scanned already has its photos and asks for nothing', (tester) async {
+      final app = await _show(tester, withPhotos());
+
+      expect(showing(photo), findsNWidgets(2));
+      expect(pieceRequests(app), isEmpty);
     });
 
     testWidgets('a weak match is verified again instead of opening the piece as if confirmed', (tester) async {

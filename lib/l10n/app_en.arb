@@ -925,6 +925,7 @@
   "actionRegisterAnyway": "It is a collectible: register by hand",
   "actionRegisterMine": "I have one too: register it",
   "actionRegisterCorrected": "Register my piece",
+  "actionNotThisOne": "Not this one: register my piece",
   "actionSaveFavorite": "Save to favorites",
   "actionRemoveFavorite": "Remove from favorites",
   "notOfferedNext": "Its owner is not offering it now. Save it to favorites and check again: the app sends no alerts.",

@@ -964,6 +964,7 @@
   "actionRegisterAnyway": "Sí es coleccionable: registrar a mano",
   "actionRegisterMine": "Tengo una igual: registrarla",
   "actionRegisterCorrected": "Registrar mi pieza",
+  "actionNotThisOne": "No es esta: registrar mi pieza",
   "actionSaveFavorite": "Guardar en favoritos",
   "actionRemoveFavorite": "Quitar de favoritos",
   "notOfferedNext": "Su dueño no la ofrece ahora. Guárdala en favoritos y vuelve a revisarla: la app no envía avisos.",
