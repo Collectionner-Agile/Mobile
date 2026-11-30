@@ -60,6 +60,9 @@ abstract final class Routes {
   static const catalog = '/catalog';
   static const scan = '/scan';
   static const scanResult = '/scan/result';
+
+  /// The result of a past scan, kept on the phone.
+  static String scanRecord(String id) => '$scanResult?record=${Uri.encodeQueryComponent(id)}';
   static const camera = '/scan/camera';
   static const watchlist = '/auctions/watching';
   static const success = '/success';
@@ -188,7 +191,11 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(parentNavigatorKey: _rootKey, path: Routes.notifications, builder: (_, _) => const NotificationsScreen()),
       // Full-screen flows above the tab bar. Declared before the shell so that
       // literal paths such as /communities/new win over /communities/:id.
-      GoRoute(parentNavigatorKey: _rootKey, path: Routes.scanResult, builder: (_, _) => const ScanResultScreen()),
+      GoRoute(
+        parentNavigatorKey: _rootKey,
+        path: Routes.scanResult,
+        builder: (_, state) => ScanResultScreen(recordId: state.uri.queryParameters['record']),
+      ),
       // Literal /auctions/… paths sit above the shell so they win over /auctions/:id.
       GoRoute(parentNavigatorKey: _rootKey, path: Routes.watchlist, builder: (_, _) => const WatchlistScreen()),
       GoRoute(

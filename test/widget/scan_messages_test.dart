@@ -42,6 +42,17 @@ void main() {
     expect(shown('AI_PROVIDER_BUSY', english), 'The AI is busy. Try again in a few minutes.');
   });
 
+  test('reaching the scan limit says when to come back', () {
+    String limit(Duration? wait) => describeScanError(
+      ApiException(ApiErrorKind.rateLimited, statusCode: 429, detail: 'texto del servidor', retryAfter: wait),
+      spanish,
+    );
+
+    expect(limit(const Duration(seconds: 1510)), 'Llegaste al límite de análisis. Vuelve a intentarlo en 26 minutos.');
+    expect(limit(const Duration(seconds: 40)), 'Llegaste al límite de análisis. Vuelve a intentarlo en 1 minuto.');
+    expect(limit(null), 'texto del servidor');
+  });
+
   test('other failures of the service keep the general message', () {
     expect(shown('AI_PROVIDER_AUTH', spanish), spanish.errorUnavailable);
     expect(shown(null, spanish), spanish.errorUnavailable);

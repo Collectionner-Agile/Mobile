@@ -33,6 +33,14 @@ String formatRemaining(Duration remaining) {
   return '$seconds s';
 }
 
+/// [describeError] for the scanner, which knows how long the analysis limit lasts.
+String describeScanError(Object error, AppLocalizations l10n) {
+  if (error is ApiException && error.kind == ApiErrorKind.rateLimited) {
+    if (error.retryAfter case final wait?) return l10n.scanLimitWait((wait.inSeconds / 60).ceil().clamp(1, 1440));
+  }
+  return describeError(error, l10n);
+}
+
 String describeError(Object error, AppLocalizations l10n) {
   if (error is! ApiException) return l10n.errorUnknown;
   // Which field was refused and why says more than "the data did not pass validation".
