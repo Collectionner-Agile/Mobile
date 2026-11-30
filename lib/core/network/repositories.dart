@@ -256,9 +256,11 @@ class MeRepository {
   Future<List<int>> sync(String list, Iterable<int> ids) =>
       _api.post('$_v1/users/me/$list/sync', _ids, body: {'ids': ids.toList()});
 
-  Future<List<ServerNotification>> notifications({int page = 0, int size = 50}) => _api.get(
+  Future<({List<ServerNotification> items, bool hasNext})> notifications({int page = 0, int size = 50}) => _api.get(
     '$_v1/users/me/notifications',
-    (data) => data is Map<String, dynamic> ? parseList(data['items'], ServerNotification.fromJson) : const [],
+    (data) => data is Map<String, dynamic>
+        ? (items: parseList(data['items'], ServerNotification.fromJson), hasNext: data['hasNext'] == true)
+        : (items: <ServerNotification>[], hasNext: false),
     query: {'page': page, 'size': size},
   );
 
@@ -341,9 +343,11 @@ class SaleRepository {
   SaleRepository(this._api);
   final ApiClient _api;
 
-  /// Newest first; the server answers at most 100.
-  Future<List<Sale>> active() =>
-      _api.get('$_v1/sales', (data) => parseList(data, Sale.fromJson), query: {'limit': 100});
+  static const pageSize = 50;
+
+  /// Newest first, [pageSize] per page; [page] starts at 0.
+  Future<List<Sale>> active({int page = 0}) =>
+      _api.get('$_v1/sales', (data) => parseList(data, Sale.fromJson), query: {'limit': pageSize, 'page': page});
 
   Future<Sale> sale(int id) => _api.get('$_v1/sales/$id', (data) => parseObject(data, Sale.fromJson));
 

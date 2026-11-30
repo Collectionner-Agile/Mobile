@@ -156,7 +156,9 @@ class DemoBackend implements HttpClientAdapter {
         if (auction == null) return _notFound();
         final amount = (body['amount'] as num).toDouble();
         final current = ((auction['currentHighestBid'] ?? auction['startingPrice']) as num).toDouble();
-        if (amount <= current) {
+        // Like the server: the first bid may equal the starting price.
+        final first = ((auction['bidCount'] ?? 0) as num) == 0;
+        if (first ? amount < current : amount <= current) {
           return (400, {'title': 'Puja inválida', 'detail': 'La puja debe superar la oferta actual.'});
         }
         final bid = {

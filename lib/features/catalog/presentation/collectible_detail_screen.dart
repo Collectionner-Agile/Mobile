@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -151,7 +153,7 @@ class _DetailBodyState extends ConsumerState<_DetailBody> {
       ..invalidate(collectiblesProvider)
       ..invalidate(auctionsProvider);
     showToast(context, context.l10n.auctionCreated);
-    context.go(Routes.auction(created.id));
+    unawaited(context.push(Routes.overTabs(Routes.auction(created.id))));
   }
 
   Future<void> _startSale() async {
@@ -504,7 +506,7 @@ class _AuctionBanner extends StatelessWidget {
               minimumSize: const Size(0, 44),
               padding: const EdgeInsets.symmetric(horizontal: Space.md),
             ),
-            onPressed: () => context.go(Routes.auction(auctionId)),
+            onPressed: () => context.push(Routes.overTabs(Routes.auction(auctionId))),
             child: Text(context.l10n.viewAuction),
           ),
         ],

@@ -10,6 +10,7 @@ import '../../core/widgets/motion.dart';
 import '../../core/widgets/ui.dart';
 import '../auctions/application/auction_providers.dart';
 import '../catalog/application/catalog_providers.dart';
+import '../catalog/domain/catalog_models.dart';
 
 enum TrendingBoard { valuable, rated, bidded, newest }
 
@@ -53,10 +54,9 @@ class _TrendingScreenState extends ConsumerState<TrendingScreen> {
               case TrendingBoard.valuable:
                 sorted.sort((a, b) => b.value.compareTo(a.value));
               case TrendingBoard.rated:
-                sorted.sort((a, b) {
-                  final byRating = b.rating.compareTo(a.rating);
-                  return byRating != 0 ? byRating : b.reviewCount.compareTo(a.reviewCount);
-                });
+                sorted
+                  ..removeWhere((piece) => piece.reviewCount == 0)
+                  ..sort(compareByRating);
               case TrendingBoard.newest:
                 sorted.sort((a, b) => (b.createdAt ?? DateTime(0)).compareTo(a.createdAt ?? DateTime(0)));
               case TrendingBoard.bidded:
@@ -124,7 +124,10 @@ class _TrendingScreenState extends ConsumerState<TrendingScreen> {
                 ..invalidate(auctionsProvider),
               data: (rows) => rows.isEmpty
                   ? Center(
-                      child: EmptyState(icon: Icons.trending_up_rounded, message: l10n.catalogEmpty),
+                      child: EmptyState(
+                        icon: Icons.trending_up_rounded,
+                        message: _board == TrendingBoard.rated ? l10n.trendingNoRatings : l10n.catalogEmpty,
+                      ),
                     )
                   : RevealWindow(
                       key: ValueKey(_board),

@@ -255,7 +255,7 @@ class _AuctionBody extends ConsumerWidget {
               BusyButton(label: l10n.placeBid, icon: Icons.gavel, onPressed: () => _bid(context, ref)),
             const SizedBox(height: Space.xs),
             OutlinedButton.icon(
-              onPressed: () => context.go(Routes.collectible(auction.collectibleId)),
+              onPressed: () => context.push(Routes.overTabs(Routes.collectible(auction.collectibleId))),
               icon: const Icon(Icons.inventory_2_outlined),
               label: Text(l10n.actionViewRecord),
             ),
@@ -415,7 +415,7 @@ class _BidSheet extends ConsumerStatefulWidget {
 
 class _BidSheetState extends ConsumerState<_BidSheet> {
   final _form = GlobalKey<FormState>();
-  late final _amount = TextEditingController(text: widget.auction.minimumNextBid().toStringAsFixed(0));
+  late final _amount = TextEditingController(text: _asText(widget.auction.minimumNextBid()));
   bool _busy = false;
   String? _error;
 
@@ -425,12 +425,16 @@ class _BidSheetState extends ConsumerState<_BidSheet> {
     super.dispose();
   }
 
+  /// Whole amounts without decimals; a starting price with cents keeps them.
+  static String _asText(double amount) => amount.toStringAsFixed(amount == amount.roundToDouble() ? 0 : 2);
+
   String? _validate(String? value) {
     final l10n = context.l10n;
     final amount = Validators.parseAmount(value);
     if (amount == null || amount <= 0) return l10n.errPositive;
-    if (amount <= widget.auction.currentPrice) return l10n.bidMustExceed(context.money(widget.auction.currentPrice));
-    return null;
+    if (widget.auction.acceptsAmount(amount)) return null;
+    final price = context.money(widget.auction.currentPrice);
+    return widget.auction.bidCount == 0 ? l10n.bidAtLeast(price) : l10n.bidMustExceed(price);
   }
 
   Future<void> _submit() async {
@@ -463,6 +467,8 @@ class _BidSheetState extends ConsumerState<_BidSheet> {
     final l10n = context.l10n;
     final brand = context.brand;
     final minimum = widget.auction.minimumNextBid();
+    // From the current price to the next round amount; before the first bid there is no gap.
+    final gap = minimum > widget.auction.currentPrice ? minimum - widget.auction.currentPrice : widget.auction.bidStep;
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
       child: SingleChildScrollView(
@@ -499,12 +505,8 @@ class _BidSheetState extends ConsumerState<_BidSheet> {
                 children: [
                   for (final step in [1, 2, 5])
                     ActionChip(
-                      label: Text(
-                        '+ ${context.money(minimum - widget.auction.currentPrice > 0 ? (minimum - widget.auction.currentPrice) * step : step)}',
-                      ),
-                      onPressed: () =>
-                          _amount.text = (widget.auction.currentPrice + (minimum - widget.auction.currentPrice) * step)
-                              .toStringAsFixed(0),
+                      label: Text('+ ${context.money(gap * step)}'),
+                      onPressed: () => _amount.text = _asText(widget.auction.currentPrice + gap * step),
                     ),
                 ],
               ),

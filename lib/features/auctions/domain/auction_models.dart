@@ -86,16 +86,19 @@ class Auction {
     return (deadline!.difference(now).inSeconds / total).clamp(0.0, 1.0);
   }
 
-  /// The backend requires a bid strictly above [currentPrice]; the UI proposes
-  /// the smallest round step above it.
-  double minimumNextBid() {
-    final step = currentPrice < 100
-        ? 1
-        : currentPrice < 1000
-        ? 10
-        : 50;
-    return ((currentPrice / step).floor() + 1) * step.toDouble();
-  }
+  /// The round amount bids move in at this price.
+  double get bidStep => currentPrice < 100
+      ? 1
+      : currentPrice < 1000
+      ? 10
+      : 50;
+
+  /// The server takes the starting price as the first bid; after that a bid must be strictly above
+  /// [currentPrice], and the UI proposes the smallest round step above it.
+  double minimumNextBid() => bidCount == 0 ? startingPrice : ((currentPrice / bidStep).floor() + 1) * bidStep;
+
+  /// Whether the server would take [amount] as the next bid.
+  bool acceptsAmount(double amount) => bidCount == 0 ? amount >= startingPrice : amount > currentPrice;
 
   factory Auction.fromJson(JsonMap json) => Auction(
     id: json.requireInt('id'),

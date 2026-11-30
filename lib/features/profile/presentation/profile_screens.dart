@@ -118,7 +118,7 @@ class ProfileScreen extends ConsumerWidget {
                                 index: index,
                                 child: CollectibleCard(
                                   item: list[index],
-                                  onTap: () => context.go(Routes.collectible(list[index].id)),
+                                  onTap: () => context.push(Routes.overTabs(Routes.collectible(list[index].id))),
                                 ),
                               ),
                             );
@@ -141,7 +141,7 @@ class ProfileScreen extends ConsumerWidget {
                             for (final community in list) ...[
                               CommunityTile(
                                 community: community,
-                                onTap: () => context.go(Routes.community(community.id)),
+                                onTap: () => context.push(Routes.overTabs(Routes.community(community.id))),
                               ),
                               const SizedBox(height: Space.sm),
                             ],
@@ -352,7 +352,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                     const SizedBox(height: Space.md),
                     TextFormField(
                       controller: _location,
-                      maxLength: 120,
+                      maxLength: 100,
                       decoration: InputDecoration(labelText: '${l10n.fieldLocation} · ${l10n.optional}'),
                     ),
                     if (_error != null)

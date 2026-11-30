@@ -61,7 +61,7 @@ class FavoritesScreen extends ConsumerWidget {
                   index: index,
                   child: CollectibleCard(
                     item: list[index],
-                    onTap: () => context.go(Routes.collectible(list[index].id)),
+                    onTap: () => context.push(Routes.overTabs(Routes.collectible(list[index].id))),
                   ),
                 ),
               );

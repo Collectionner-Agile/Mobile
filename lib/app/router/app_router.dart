@@ -94,12 +94,16 @@ abstract final class Routes {
 
   static String collectible(int id) => '/catalog/item/$id';
   static String editCollectible(int id) => '/catalog/item/$id/edit';
-  /// [location] as it must be pushed from a screen or on top of one: a piece or an auction lives
-  /// inside a tab, and pushing a tab's route over a full screen breaks the navigator. These copies
-  /// open on top instead, so "back" returns where the person was. Other locations are unchanged.
+
+  /// [location] as it must be pushed from a screen or on top of one: a piece, an auction or a
+  /// community lives inside a tab, and pushing a tab's route over a full screen breaks the
+  /// navigator. These copies open on top instead, so "back" returns where the person was. Other
+  /// locations are unchanged. Open one thing from another screen with `push(overTabs(...))`; `go`
+  /// is for moving to a section, and drops the screens underneath.
   static String overTabs(String location) => location
       .replaceFirstMapped(RegExp(r'^/catalog/item/(\d+)$'), (match) => '/view/item/${match[1]}')
-      .replaceFirstMapped(RegExp(r'^/auctions/(\d+)$'), (match) => '/view/auction/${match[1]}');
+      .replaceFirstMapped(RegExp(r'^/auctions/(\d+)$'), (match) => '/view/auction/${match[1]}')
+      .replaceFirstMapped(RegExp(r'^/communities/(\d+)$'), (match) => '/view/community/${match[1]}');
 
   static String category(String name) => '/categories/${Uri.encodeComponent(name)}';
   static String sharePiece(int id) => '/share/$id';
@@ -296,6 +300,11 @@ final routerProvider = Provider<GoRouter>((ref) {
         parentNavigatorKey: _rootKey,
         path: '/view/auction/:id',
         builder: (_, state) => AuctionDetailScreen(id: _id(state)),
+      ),
+      GoRoute(
+        parentNavigatorKey: _rootKey,
+        path: '/view/community/:id',
+        builder: (_, state) => CommunityDetailScreen(id: _id(state)),
       ),
       GoRoute(parentNavigatorKey: _rootKey, path: Routes.forSale, builder: (_, _) => const ForSaleScreen()),
       GoRoute(parentNavigatorKey: _rootKey, path: Routes.mySales, builder: (_, _) => const MySalesScreen()),

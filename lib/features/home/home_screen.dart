@@ -201,7 +201,7 @@ class HomeScreen extends ConsumerWidget {
                   if (live.isEmpty) return EmptyState(message: l10n.auctionsEmpty, icon: Icons.gavel_outlined);
                   return ClosingCoverflow(
                     auctions: live.take(6).toList(),
-                    onOpen: (auction) => context.go(Routes.auction(auction.id)),
+                    onOpen: (auction) => context.push(Routes.overTabs(Routes.auction(auction.id))),
                   );
                 },
               ),
@@ -216,7 +216,7 @@ class HomeScreen extends ConsumerWidget {
                     child: Reveal(
                       child: FeaturedSpotlight(
                         item: featured,
-                        onTap: () => context.go(Routes.collectible(featured.id)),
+                        onTap: () => context.push(Routes.overTabs(Routes.collectible(featured.id))),
                       ),
                     ),
                   ),
@@ -263,7 +263,7 @@ class HomeScreen extends ConsumerWidget {
                     padding: const EdgeInsets.symmetric(horizontal: Space.gutter),
                     child: RecentActivity(
                       events: bids.take(4).toList(),
-                      onOpen: (auction) => context.go(Routes.auction(auction.id)),
+                      onOpen: (auction) => context.push(Routes.overTabs(Routes.auction(auction.id))),
                     ),
                   ),
                 ),
@@ -309,7 +309,7 @@ class HomeScreen extends ConsumerWidget {
                           for (final community in items.take(3)) ...[
                             CommunityTile(
                               community: community,
-                              onTap: () => context.go(Routes.community(community.id)),
+                              onTap: () => context.push(Routes.overTabs(Routes.community(community.id))),
                             ),
                             const SizedBox(height: Space.sm),
                           ],
@@ -498,7 +498,10 @@ class _LatestGrid extends StatelessWidget {
             itemCount: shown.length,
             itemBuilder: (context, index) => Reveal(
               index: index,
-              child: CollectibleCard(item: shown[index], onTap: () => context.go(Routes.collectible(shown[index].id))),
+              child: CollectibleCard(
+                item: shown[index],
+                onTap: () => context.push(Routes.overTabs(Routes.collectible(shown[index].id))),
+              ),
             ),
           );
         },

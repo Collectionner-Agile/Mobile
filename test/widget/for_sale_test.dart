@@ -47,7 +47,7 @@ void main() {
     expect(find.text('Vende galaxy_builder'), findsNWidgets(2));
     expect(find.textContaining('2.100'), findsNWidgets(2));
     final listing = app.backend.requests.lastWhere((request) => request.uri.path == '/api/v1/sales');
-    expect(listing.uri.queryParameters, {'limit': '100'});
+    expect(listing.uri.queryParameters, {'limit': '50', 'page': '0'});
 
     await tester.tap(find.text('Reloj Omega Seamaster 1968'));
     await settle(tester);

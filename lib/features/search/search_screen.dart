@@ -77,7 +77,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
 
   void _open(String route) {
     ref.read(recentSearchesProvider.notifier).add(_term);
-    context.go(route);
+    context.push(Routes.overTabs(route));
   }
 
   bool _matches(String? text) => text != null && text.toLowerCase().contains(_term.toLowerCase());

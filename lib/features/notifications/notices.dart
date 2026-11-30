@@ -62,15 +62,50 @@ class Notice {
 /// The last list the server sent each user, kept for when a refresh fails.
 final _lastServerNoticesProvider = Provider<Map<int, List<Notice>>>((ref) => {});
 
+/// How many pages of server notifications have been asked for; back to one for another account.
+final noticePagesProvider = NotifierProvider<NoticePages, int>(NoticePages.new);
+
+class NoticePages extends Notifier<int> {
+  @override
+  int build() {
+    ref.watch(currentUserProvider.select((user) => user?.id));
+    return 1;
+  }
+
+  void more() => state++;
+}
+
+/// Whether the server had more, per user, at the last successful refresh.
+final _olderServerNoticesProvider = Provider<Map<int, bool>>((ref) => {});
+
+final hasOlderNoticesProvider = Provider<bool>((ref) {
+  ref.watch(serverNoticesProvider);
+  final user = ref.watch(currentUserProvider);
+  return user != null && (ref.read(_olderServerNoticesProvider)[user.id] ?? false);
+});
+
 /// The signed-in user's server notifications; null when signed out or when
 /// the server has not been reached yet (then notices are derived on the phone).
 final serverNoticesProvider = FutureProvider<List<Notice>?>((ref) async {
   final user = ref.watch(currentUserProvider);
   if (user == null) return null;
   final last = ref.read(_lastServerNoticesProvider);
+  final older = ref.read(_olderServerNoticesProvider);
+  final pages = ref.watch(noticePagesProvider);
   try {
-    final items = await ref.read(meRepositoryProvider).notifications();
-    return last[user.id] = [for (final item in items) _fromServer(item)];
+    final repository = ref.read(meRepositoryProvider);
+    final items = <int, ServerNotification>{};
+    var hasNext = false;
+    for (var page = 0; page < pages; page++) {
+      final batch = await repository.notifications(page: page);
+      for (final item in batch.items) {
+        items[item.id] = item; // a new notice can push one onto the next page between requests
+      }
+      hasNext = batch.hasNext;
+      if (!hasNext) break;
+    }
+    older[user.id] = hasNext;
+    return last[user.id] = [for (final item in items.values) _fromServer(item)];
   } catch (_) {
     return last[user.id];
   }

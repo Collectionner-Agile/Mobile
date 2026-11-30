@@ -1,6 +1,7 @@
 import 'package:collectionner/app/router/app_router.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 
 import '../support/fake_backend.dart';
 import '../support/harness.dart';
@@ -40,10 +41,17 @@ void main() {
     await settle(tester);
 
     expect(app.backend.requests.map((r) => r.uri.path), contains('/api/v1/collectibles/2'));
-    expect(
-      app.container.read(routerProvider).routerDelegate.currentConfiguration.uri.toString(),
-      Routes.collectible(2),
-    );
+    String location() {
+      final config = app.container.read(routerProvider).routerDelegate.currentConfiguration;
+      final last = config.matches.last;
+      return last is ImperativeRouteMatch ? last.matches.uri.toString() : config.uri.toString();
+    }
+
+    // On top of the community, so that back returns to it.
+    expect(location(), Routes.overTabs(Routes.collectible(2)));
+    await tester.binding.handlePopRoute();
+    await settle(tester);
+    expect(location(), Routes.community(1));
   });
 
   testWidgets('it is listed with the pieces, not with the auctions', (tester) async {

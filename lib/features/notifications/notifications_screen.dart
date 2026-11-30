@@ -141,6 +141,8 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                   ],
                 ),
               ),
+            if (!loading && ref.watch(hasOlderNoticesProvider))
+              TextButton(onPressed: () => ref.read(noticePagesProvider.notifier).more(), child: Text(l10n.loadMore)),
           ],
         ),
       ),

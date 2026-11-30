@@ -178,7 +178,7 @@ class SettingsScreen extends ConsumerWidget {
                       leading: const Icon(Icons.auto_stories_outlined),
                       title: Text(l10n.replayIntro),
                       trailing: const Icon(Icons.chevron_right),
-                      onTap: () => context.go(Routes.onboarding),
+                      onTap: () => context.push(Routes.onboarding),
                     ),
                     ListTile(
                       leading: const Icon(Icons.info_outline_rounded),
