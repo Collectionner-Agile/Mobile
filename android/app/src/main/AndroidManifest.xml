@@ -11,7 +11,7 @@
     <uses-feature android:name="android.hardware.camera.any" android:required="false" tools:replace="android:required"/>
 
     <application
-        android:label="Collectionner"
+        android:label="Collectioneer"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher"
         android:allowBackup="false"

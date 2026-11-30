@@ -23,6 +23,11 @@ List<_Topic> _topics(AppLocalizations l10n) => [
     questions: [(l10n.faqBidQ1, l10n.faqBidA1), (l10n.faqBidQ2, l10n.faqBidA2), (l10n.faqBidQ3, l10n.faqBidA3)],
   ),
   (
+    icon: Icons.sell_outlined,
+    title: l10n.helpSalesTopic,
+    questions: [(l10n.faqBuyQ, l10n.faqBuyA), (l10n.faqSellQ, l10n.faqSellA), (l10n.faqWinQ, l10n.faqWinA)],
+  ),
+  (
     icon: Icons.add_photo_alternate_outlined,
     title: l10n.quickPublish,
     questions: [(l10n.faqPublishQ1, l10n.faqPublishA1), (l10n.faqPublishQ2, l10n.faqPublishA2)],
