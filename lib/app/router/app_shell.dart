@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -153,7 +155,22 @@ class _FloatingNavBar extends StatelessWidget {
   final ValueChanged<int> onSelect;
   final List<(IconData, IconData, String)> destinations;
 
+  /// The width of a closed tab: [_iconSlot] when there is room, never under [_minSlot] (a finger).
   static const double _iconSlot = 52;
+  static const double _minSlot = 44;
+
+  /// What the open tab needs to write [label] whole: padding, icon, gap and the text itself.
+  static double _openWidth(BuildContext context, String label) {
+    final text = TextPainter(
+      text: TextSpan(text: label, style: Fonts.label(context.text.labelLarge, weight: 680)),
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+      maxLines: 1,
+    )..layout();
+    final width = text.width + 24 + Space.xs + Space.lg;
+    text.dispose();
+    return width;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -174,15 +191,17 @@ class _FloatingNavBar extends StatelessWidget {
             padding: const EdgeInsets.all(6),
             child: LayoutBuilder(
               builder: (context, constraints) {
-                final active = (constraints.maxWidth - _iconSlot * (destinations.length - 1)).clamp(
-                  _iconSlot,
-                  double.infinity,
-                );
+                final closed = destinations.length - 1;
+                final usual = constraints.maxWidth - _iconSlot * closed;
+                final most = constraints.maxWidth - _minSlot * closed;
+                // A long name borrows from the closed tabs, down to their minimum.
+                final active = math.max(usual, math.min(_openWidth(context, destinations[index].$3), most));
+                final slot = (constraints.maxWidth - active) / closed;
                 return Row(
                   children: [
                     for (final (i, (icon, selected, label)) in destinations.indexed)
                       _NavItem(
-                        width: i == index ? active : _iconSlot,
+                        width: i == index ? active : slot,
                         selected: i == index,
                         icon: i == index ? selected : icon,
                         label: label,
@@ -264,12 +283,16 @@ class _NavItem extends StatelessWidget {
                             opacity: t,
                             child: Transform.translate(offset: Offset(-8 * (1 - t), 0), child: child),
                           ),
-                          child: Text(
-                            label,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            softWrap: false,
-                            style: Fonts.label(context.text.labelLarge, weight: 680).copyWith(color: fg),
+                          // On the narrowest screens, or with large text, the name shrinks instead of
+                          // being cut.
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              label,
+                              maxLines: 1,
+                              softWrap: false,
+                              style: Fonts.label(context.text.labelLarge, weight: 680).copyWith(color: fg),
+                            ),
                           ),
                         ),
                       ),

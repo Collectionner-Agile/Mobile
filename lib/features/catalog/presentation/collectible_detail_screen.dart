@@ -289,13 +289,19 @@ class _DetailBodyState extends ConsumerState<_DetailBody> {
                       itemCount: urls.length,
                       onPageChanged: (value) => setState(() => _index = value),
                       itemBuilder: (context, index) {
-                        final image = GestureDetector(
+                        final image = Semantics(
+                          button: true,
+                          label: l10n.openPhoto(item.name),
                           onTap: () => _openGallery(urls, index),
-                          child: CollectibleImage(
-                            urls[index],
-                            fit: BoxFit.cover,
-                            semanticLabel: item.name,
-                            cacheWidth: width,
+                          excludeSemantics: true,
+                          child: GestureDetector(
+                            onTap: () => _openGallery(urls, index),
+                            child: CollectibleImage(
+                              urls[index],
+                              fit: BoxFit.cover,
+                              semanticLabel: item.name,
+                              cacheWidth: width,
+                            ),
                           ),
                         );
                         return index == 0 ? Hero(tag: 'collectible-${item.id}', child: image) : image;

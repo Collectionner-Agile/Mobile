@@ -554,11 +554,15 @@ class StatTile extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         if (icon != null) ...[Icon(icon, size: 18, color: color ?? brand.muted), const SizedBox(height: Space.xs)],
-        Text(
-          value,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: Fonts.figures(context.text.headlineMedium).copyWith(color: brand.ink),
+        // A figure cut short reads as another figure: a long one shrinks instead.
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            value,
+            maxLines: 1,
+            softWrap: false,
+            style: Fonts.figures(context.text.headlineMedium).copyWith(color: brand.ink),
+          ),
         ),
         const SizedBox(height: 2),
         Text(label, maxLines: 2, overflow: TextOverflow.ellipsis, style: context.text.bodySmall),

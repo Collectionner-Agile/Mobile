@@ -7,11 +7,11 @@
 		<key>CFBundleDevelopmentRegion</key>
 		<string>$(DEVELOPMENT_LANGUAGE)</string>
 		<key>CFBundleDisplayName</key>
-		<string>Collectionner</string>
+		<string>Collectioneer</string>
 		<key>NSCameraUsageDescription</key>
-		<string>Collectionner usa la cámara solo cuando fotografías una pieza para identificarla o registrarla.</string>
+		<string>Collectioneer usa la cámara solo cuando fotografías una pieza para identificarla o registrarla.</string>
 		<key>NSPhotoLibraryUsageDescription</key>
-		<string>Collectionner accede a las fotos que elijas para identificar o registrar una pieza.</string>
+		<string>Collectioneer accede a las fotos que elijas para identificar o registrar una pieza.</string>
 		<key>CFBundleLocalizations</key>
 		<array>
 			<string>es</string>

@@ -19,6 +19,26 @@ void main() {
     api = ApiClient(dio: dio, readToken: () => null, readLanguage: () => 'es', onUnauthorized: () {});
   });
 
+  test('its auctions are still running whenever the demo is opened', () async {
+    final auctions = await AuctionRepository(api).auctions();
+    final now = DateTime.now();
+
+    expect(auctions.where((auction) => auction.isLive(now)), isNotEmpty);
+    for (final auction in auctions) {
+      expect(auction.createdAt!.isAfter(now), isFalse, reason: 'nothing happens in the future');
+    }
+  });
+
+  test('a new piece and a new auction look as the server would send them', () async {
+    final catalog = CatalogRepository(api);
+    final piece = await catalog.create(name: 'Nueva', description: 'x', value: 10, communityId: 1);
+    expect((piece.rating, piece.reviewCount), (5.0, 0));
+
+    final auction = await AuctionRepository(api)
+        .create(collectibleId: piece.id, startingPrice: 40, deadline: DateTime.now().add(const Duration(days: 1)));
+    expect(auction.currentHighestBid, 40);
+  });
+
   test('serves the bundled catalogue, auctions and communities', () async {
     expect(await CatalogRepository(api).collectibles(), isNotEmpty);
     expect(await AuctionRepository(api).auctions(), isNotEmpty);

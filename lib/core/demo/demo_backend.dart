@@ -23,7 +23,48 @@ class DemoBackend implements HttpClientAdapter {
 
   static const _latency = Duration(milliseconds: 280);
 
-  Future<Map<String, dynamic>> _data() async => _db ??= jsonDecode(await _loadSeed()) as Map<String, dynamic>;
+  Future<Map<String, dynamic>> _data() async => _db ??= _asOfNow(jsonDecode(await _loadSeed()) as Map<String, dynamic>);
+
+  static final _timestamp = RegExp(r'^\d{4}-\d{2}-\d{2}T');
+
+  /// The sample data was taken some time ago. Every date moves forward so that the newest thing in
+  /// it happened just now, and each auction moves again until its own latest activity did, so its
+  /// time left is the one it had: running auctions are still running whenever the demo is opened.
+  static Map<String, dynamic> _asOfNow(Map<String, dynamic> seed) {
+    final now = DateTime.now();
+    final db = _moved(seed, _since(seed, now))! as Map<String, dynamic>;
+    db['auctions'] = <dynamic>[
+      for (final auction in db['auctions'] as List<dynamic>) _moved(auction, _since(auction, now)),
+    ];
+    return db;
+  }
+
+  /// The time from the latest creation anywhere inside [node] until [now].
+  static Duration _since(Object? node, DateTime now) {
+    DateTime? newest;
+    void look(Object? value) {
+      if (value is Map) {
+        final created = DateTime.tryParse('${value['createdAt']}');
+        if (created != null && (newest == null || created.isAfter(newest!))) newest = created;
+        value.values.forEach(look);
+      } else if (value is List) {
+        value.forEach(look);
+      }
+    }
+
+    look(node);
+    return newest == null ? Duration.zero : now.difference(newest!);
+  }
+
+  static Object? _moved(Object? node, Duration by) => switch (node) {
+    final Map<String, dynamic> map => <String, dynamic>{
+      for (final entry in map.entries) entry.key: _moved(entry.value, by),
+    },
+    final List<dynamic> list => <dynamic>[for (final item in list) _moved(item, by)],
+    final String text when _timestamp.hasMatch(text) =>
+      DateTime.tryParse(text)?.add(by).toUtc().toIso8601String() ?? text,
+    _ => node,
+  };
 
   @override
   Future<ResponseBody> fetch(
@@ -108,7 +149,8 @@ class DemoBackend implements HttpClientAdapter {
           'id': ++_nextId,
           'ownerId': me['id'],
           'ownerName': me['username'],
-          'rating': 0,
+          // As the server does until someone reviews it.
+          'rating': 5.0,
           'reviewCount': 0,
           'createdAt': now(),
           'images': const <String>[],
@@ -184,7 +226,7 @@ class DemoBackend implements HttpClientAdapter {
           'collectibleName': piece?['name'],
           'collectibleImage': piece?['imageUrl'],
           'startingPrice': body['startingPrice'],
-          'currentHighestBid': null,
+          'currentHighestBid': body['startingPrice'],
           'bidCount': 0,
           'deadline': body['deadline'],
           'isOpen': true,
