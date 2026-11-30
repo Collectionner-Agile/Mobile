@@ -247,6 +247,7 @@ class _ScanResultScreenState extends ConsumerState<ScanResultScreen> {
                       _MatchCard(
                         match: match,
                         showOwner: requiresChoice,
+                        reloadPhoto: _isPast,
                         selected: requiresChoice
                             ? _chosen == match.collectibleId
                             : identical(match, result.catalogMatch),
@@ -392,6 +393,8 @@ class _ScanResultScreenState extends ConsumerState<ScanResultScreen> {
           _FavoriteAction(match.collectibleId),
         secondary(l10n.actionRegisterMine, Icons.add, () => _register(result)),
       ],
+      // "Confirmed" is still the server's best guess: it may be another piece, even one of yours.
+      if (matched && match != null) secondary(l10n.actionNotThisOne, Icons.search_off, () => _noneOfThem(result)),
       // A detected piece the catalogue doesn't know can always be registered,
       // whatever action the server suggested first.
       if (!retaking &&
@@ -570,9 +573,19 @@ class _Facts extends StatelessWidget {
   }
 }
 
-class _MatchCard extends StatelessWidget {
-  const _MatchCard({required this.match, required this.selected, required this.onTap, this.showOwner = false});
+class _MatchCard extends ConsumerWidget {
+  const _MatchCard({
+    required this.match,
+    required this.selected,
+    required this.onTap,
+    this.showOwner = false,
+    this.reloadPhoto = false,
+  });
   final CatalogMatch match;
+
+  /// A result from the history is stored without the photos that came inside it, which are too big
+  /// to keep: each piece is asked for its current one.
+  final bool reloadPhoto;
 
   /// While choosing among pieces, each one says whether it is yours.
   final bool showOwner;
@@ -580,9 +593,12 @@ class _MatchCard extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     final brand = context.brand;
+    // Until it arrives, and for a piece that is gone, an illustration stands in.
+    final photo =
+        match.imageUrl ?? (reloadPhoto ? ref.watch(collectibleProvider(match.collectibleId)).value?.coverUrl : null);
     return Pressable(
       onTap: onTap,
       semanticLabel: '${match.name}, ${l10n.matchScore((match.score * 100).round())}',
@@ -603,7 +619,7 @@ class _MatchCard extends StatelessWidget {
                   width: 64,
                   height: 64,
                   child: CollectibleImage(
-                    artworkFor(name: match.name, category: match.category, url: match.imageUrl),
+                    artworkFor(name: match.name, category: match.category, url: photo),
                     cacheWidth: 64,
                   ),
                 ),
