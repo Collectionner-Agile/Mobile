@@ -181,7 +181,7 @@
   "errEmail": "Introduce un correo válido.",
   "errPasswordLength": "La contraseña debe tener al menos 8 caracteres.",
   "errPasswordMatch": "Las contraseñas no coinciden.",
-  "errUsername": "Entre 3 y 30 caracteres: letras, números, punto, guion o guion bajo.",
+  "errUsername": "Entre 3 y 30 caracteres: letras, números o guion bajo.",
   "auctionsTitle": "Subastas",
   "auctionsKicker": "RONDAS DE CATÁLOGO",
   "auctionsIntro": "Puja en vivo con el tiempo a la vista.",
@@ -225,6 +225,16 @@
       }
     }
   },
+  "trendingNoRatings": "Todavía no hay piezas con reseñas.",
+  "bidAtLeast": "La primera puja es de al menos {amount}.",
+  "@bidAtLeast": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "loadMore": "Cargar más",
   "bidMustExceed": "La puja debe superar {amount}.",
   "@bidMustExceed": {
     "placeholders": {

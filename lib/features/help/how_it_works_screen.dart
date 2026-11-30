@@ -101,7 +101,14 @@ class _HowItWorksScreenState extends State<HowItWorksScreen> {
                   ),
                 ),
                 const SizedBox(height: Space.lg),
-                BusyButton(label: guide.action, icon: guide.icon, onPressed: () => context.go(guide.route)),
+                BusyButton(
+                  label: guide.action,
+                  icon: guide.icon,
+                  onPressed: () {
+                    // Publishing is a screen on top of this one; the others are sections to move to.
+                    guide.route == Routes.publishCollectible ? context.push(guide.route) : context.go(guide.route);
+                  },
+                ),
               ],
             ),
           ),

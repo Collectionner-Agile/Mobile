@@ -35,6 +35,11 @@ String formatRemaining(Duration remaining) {
 
 String describeError(Object error, AppLocalizations l10n) {
   if (error is! ApiException) return l10n.errorUnknown;
+  // Which field was refused and why says more than "the data did not pass validation".
+  if (error.kind == ApiErrorKind.validation) {
+    final fields = error.fieldErrors.values.where((message) => message.isNotEmpty).toSet().take(3);
+    if (fields.isNotEmpty) return fields.join('\n');
+  }
   if (error.hasUserFacingDetail && error.kind != ApiErrorKind.unavailable) return error.detail!;
   return switch (error.kind) {
     ApiErrorKind.network => l10n.errorNetwork,

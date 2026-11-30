@@ -95,9 +95,9 @@ class _ScanResultScreenState extends ConsumerState<ScanResultScreen> {
 
   void _openMatch(CatalogMatch match) {
     if (match.auctionOpen && match.auctionId != null) {
-      context.go(Routes.auction(match.auctionId!));
+      context.push(Routes.overTabs(Routes.auction(match.auctionId!)));
     } else {
-      context.go(Routes.collectible(match.collectibleId));
+      context.push(Routes.overTabs(Routes.collectible(match.collectibleId)));
     }
   }
 

@@ -7,7 +7,8 @@ class Validators {
   final AppLocalizations l10n;
 
   static final _email = RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]{2,}$');
-  static final _username = RegExp(r'^[A-Za-z0-9._-]{3,30}$');
+  // The server's rule for a new account.
+  static final _username = RegExp(r'^[A-Za-z0-9_]{3,30}$');
 
   String? required(String? value) => (value == null || value.trim().isEmpty) ? l10n.errRequired : null;
 

@@ -120,7 +120,7 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
                         first: index == 0,
                         last: index == events.length - 1,
                         mine: user != null && event.bid.bidderId == user.id,
-                        onTap: () => context.go(Routes.auction(event.auction.id)),
+                        onTap: () => context.push(Routes.overTabs(Routes.auction(event.auction.id))),
                       ),
                     ),
                 if (events.isNotEmpty) ...[

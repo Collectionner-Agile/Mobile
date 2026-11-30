@@ -62,12 +62,16 @@ class FeedItem {
     this.value,
     this.rating,
     this.createdAt,
+    this.auctionOpen,
   });
 
   final int id;
   final String title;
   final String description;
   final FeedItemType type;
+
+  /// For an auction, whether it still takes bids; null when the server does not say.
+  final bool? auctionOpen;
   final String? username;
   final int? userId;
   final int? communityId;
@@ -93,6 +97,7 @@ class FeedItem {
     imageUrl: json.stringOrNull('imageUrl'),
     value: json.doubleOrNull('value'),
     rating: json.doubleOrNull('rating'),
+    auctionOpen: json['auctionOpen'] is bool ? json['auctionOpen'] as bool : null,
     createdAt: json.dateOrNull('createdAt'),
   );
 }

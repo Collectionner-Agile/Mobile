@@ -181,7 +181,7 @@
   "errEmail": "Enter a valid email.",
   "errPasswordLength": "The password must have at least 8 characters.",
   "errPasswordMatch": "Passwords don't match.",
-  "errUsername": "3 to 30 characters: letters, numbers, dot, hyphen or underscore.",
+  "errUsername": "3 to 30 characters: letters, numbers or underscore.",
   "auctionsTitle": "Auctions",
   "auctionsKicker": "CATALOGUE ROUNDS",
   "auctionsIntro": "Bid live with the clock in sight.",
@@ -225,6 +225,16 @@
       }
     }
   },
+  "trendingNoRatings": "No piece has been reviewed yet.",
+  "bidAtLeast": "The first bid is at least {amount}.",
+  "@bidAtLeast": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "loadMore": "Load more",
   "bidMustExceed": "Your bid must exceed {amount}.",
   "@bidMustExceed": {
     "placeholders": {

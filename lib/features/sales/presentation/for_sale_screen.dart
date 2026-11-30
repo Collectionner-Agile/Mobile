@@ -21,7 +21,7 @@ class ForSaleScreen extends ConsumerWidget {
       body: RefreshIndicator(
         onRefresh: () async {
           ref.invalidate(activeSalesProvider);
-          await ref.read(activeSalesProvider.future).catchError((Object _) => <Sale>[]);
+          await ref.read(activeSalesProvider.future).catchError((Object _) => (sales: <Sale>[], hasMore: false));
         },
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
@@ -35,7 +35,7 @@ class ForSaleScreen extends ConsumerWidget {
             AsyncSwitch(
               value: ref.watch(activeSalesProvider),
               onRetry: () => ref.invalidate(activeSalesProvider),
-              data: (sales) => sales.isEmpty
+              data: (loaded) => loaded.sales.isEmpty
                   ? EmptyState(
                       icon: Icons.sell_outlined,
                       message: l10n.forSaleEmpty,
@@ -45,7 +45,7 @@ class ForSaleScreen extends ConsumerWidget {
                     )
                   : Column(
                       children: [
-                        for (final sale in sales)
+                        for (final sale in loaded.sales)
                           Padding(
                             padding: const EdgeInsets.only(bottom: Space.sm),
                             child: ContentWidth(
@@ -55,6 +55,11 @@ class ForSaleScreen extends ConsumerWidget {
                                 onTap: () => context.push(Routes.overTabs(Routes.collectible(sale.collectibleId))),
                               ),
                             ),
+                          ),
+                        if (loaded.hasMore)
+                          TextButton(
+                            onPressed: () => ref.read(salePagesProvider.notifier).more(),
+                            child: Text(l10n.loadMore),
                           ),
                       ],
                     ),

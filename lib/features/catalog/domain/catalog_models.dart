@@ -154,6 +154,15 @@ class Review {
 
 enum CatalogSort { recent, priceLow, priceHigh, rating }
 
+/// Best rated first. A piece nobody reviewed has no rating, whatever number the server sends, so
+/// it goes last.
+int compareByRating(Collectible a, Collectible b) {
+  if ((a.reviewCount == 0) != (b.reviewCount == 0)) return a.reviewCount == 0 ? 1 : -1;
+  if (a.reviewCount == 0) return 0;
+  final byRating = b.rating.compareTo(a.rating);
+  return byRating != 0 ? byRating : b.reviewCount.compareTo(a.reviewCount);
+}
+
 /// Pure, testable catalogue query applied on the client (the backend only
 /// filters by category).
 List<Collectible> applyCatalogQuery(
@@ -178,7 +187,7 @@ List<Collectible> applyCatalogQuery(
     case CatalogSort.priceHigh:
       filtered.sort((a, b) => b.value.compareTo(a.value));
     case CatalogSort.rating:
-      filtered.sort((a, b) => b.rating.compareTo(a.rating));
+      filtered.sort(compareByRating);
   }
   return filtered;
 }

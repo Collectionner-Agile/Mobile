@@ -91,9 +91,9 @@ class _CommunityDetailScreenState extends ConsumerState<CommunityDetailScreen> {
   void _openItem(FeedItem item) {
     switch (item.type) {
       case FeedItemType.collectible || FeedItemType.sale:
-        context.go(Routes.collectible(item.id));
+        context.push(Routes.overTabs(Routes.collectible(item.id)));
       case FeedItemType.auction:
-        context.go(Routes.auction(item.id));
+        context.push(Routes.overTabs(Routes.auction(item.id)));
       case FeedItemType.post:
         context.push(Routes.post(item.id));
       case FeedItemType.other:
@@ -443,13 +443,15 @@ class _MediaCard extends StatelessWidget {
                     Positioned(
                       left: Space.sm,
                       top: Space.sm,
-                      child: auction
-                          ? LiveBadge(label: _feedKind(context, item.type))
+                      child: auction && item.auctionOpen == true
+                          ? LiveBadge(key: const Key('feed-live-badge'), label: _feedKind(context, item.type))
                           : GlassPanel(
                               radius: Radii.xs,
                               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                               child: Text(
-                                _feedKind(context, item.type),
+                                auction && item.auctionOpen == false
+                                    ? '${_feedKind(context, item.type)} · ${l10n.closedLabel}'
+                                    : _feedKind(context, item.type),
                                 style: Fonts.label(context.text.labelMedium, weight: 680).copyWith(color: Colors.white),
                               ),
                             ),

@@ -238,7 +238,7 @@ class _RankRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final brand = context.brand;
     return InkWell(
-      onTap: () => context.go(Routes.collectible(item.id)),
+      onTap: () => context.push(Routes.overTabs(Routes.collectible(item.id))),
       borderRadius: BorderRadius.circular(Radii.sm),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: Space.xs),
