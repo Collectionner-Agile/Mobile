@@ -42,6 +42,10 @@ class CatalogMatch {
     this.imageUrl,
     this.auctionId,
     this.auctionOpen = false,
+    this.saleId,
+    this.saleStatus,
+    this.salePrice,
+    this.ownedByMe = false,
   });
 
   final int collectibleId;
@@ -52,6 +56,16 @@ class CatalogMatch {
   final int? auctionId;
   final bool auctionOpen;
 
+  /// An open fixed-price sale of the piece: `active` can be bought, `reserved` has a buyer.
+  final int? saleId;
+  final String? saleStatus;
+  final double? salePrice;
+
+  /// The piece belongs to the person who scanned it.
+  final bool ownedByMe;
+
+  bool get onSale => saleStatus == 'active';
+
   factory CatalogMatch.fromJson(JsonMap json) => CatalogMatch(
     collectibleId: json.requireInt('collectible_id'),
     name: json.stringOrNull('name') ?? '',
@@ -60,6 +74,10 @@ class CatalogMatch {
     score: (json.doubleOrNull('score') ?? 0).clamp(0, 1).toDouble(),
     auctionId: json.intOrNull('auction_id'),
     auctionOpen: json.boolOr('auction_open'),
+    saleId: json.intOrNull('sale_id'),
+    saleStatus: json.stringOrNull('sale_status'),
+    salePrice: json.doubleOrNull('sale_price'),
+    ownedByMe: json.boolOr('owned_by_me'),
   );
 }
 
@@ -86,7 +104,24 @@ class RecognitionResult {
     this.reason,
     this.modelVersion,
     this.analyzedAt,
+    this.source = const {},
   });
+
+  /// The server's answer as it came, so the phone can show it again later.
+  final JsonMap source;
+
+  /// [source] without photos that came inside it: they are too big to keep with the history.
+  JsonMap toStoredJson() {
+    Object? light(Object? node) => switch (node) {
+      final Map<String, dynamic> map => <String, dynamic>{
+        for (final entry in map.entries) entry.key: light(entry.value),
+      },
+      final List<dynamic> list => <dynamic>[for (final item in list) light(item)],
+      final String text when text.startsWith('data:') => null,
+      _ => node,
+    };
+    return light(source)! as JsonMap;
+  }
 
   final String analysisId;
   final bool detected;
@@ -114,6 +149,7 @@ class RecognitionResult {
     final rawAttributes = json.objectOrNull('attributes') ?? const <String, dynamic>{};
     final confidence = json.doubleOrNull('confidence');
     return RecognitionResult(
+      source: json,
       analysisId: json.stringOrNull('analysis_id') ?? '',
       detected: json.boolOr('detected'),
       productName: json.stringOrNull('product_name'),

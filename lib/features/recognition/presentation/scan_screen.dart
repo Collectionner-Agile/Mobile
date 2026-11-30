@@ -520,7 +520,7 @@ class _Preview extends ConsumerWidget {
                             ? ((state.error! as ImageProcessingException).reason == ImageProcessingFailure.tooLarge
                                   ? l10n.imageTooLarge
                                   : l10n.imageUnreadable)
-                            : describeError(state.error!, l10n),
+                            : describeScanError(state.error!, l10n),
                       ),
                       const SizedBox(height: Space.md),
                     ],

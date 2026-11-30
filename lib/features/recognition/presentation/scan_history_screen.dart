@@ -12,6 +12,7 @@ import '../../../core/widgets/ui.dart';
 import '../../auctions/application/bid_events.dart';
 import '../application/scan_history.dart';
 import '../domain/recognition_models.dart';
+import 'scan_result_screen.dart';
 
 /// Past identifications: the ones made on this phone (with a thumbnail) plus
 /// the ones the server remembers from other phones or before a reinstall.
@@ -140,12 +141,13 @@ class _RecordCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final brand = context.brand;
+    final words = scanStatusLabel(l10n, record.status, record.reasonCode);
     final (label, color, icon) = !record.detected
         ? (l10n.scanHistoryNotDetected, brand.muted, Icons.image_search_outlined)
         : switch (record.status) {
-            PurchaseStatus.available => (l10n.statusAvailable, brand.live, Icons.gavel_outlined),
+            PurchaseStatus.available => (words, brand.live, Icons.gavel_outlined),
             PurchaseStatus.notInCatalog => (l10n.statusNotInCatalog, brand.info, Icons.add_photo_alternate_outlined),
-            PurchaseStatus.unavailable => (l10n.statusUnavailable, brand.muted, Icons.cancel_outlined),
+            PurchaseStatus.unavailable => (words, brand.muted, Icons.cancel_outlined),
             PurchaseStatus.unsupportedProduct => (l10n.statusUnsupported, brand.muted, Icons.error_outline_rounded),
             PurchaseStatus.requiresVerification => (
               l10n.statusRequiresVerification,
@@ -158,8 +160,19 @@ class _RecordCard extends StatelessWidget {
         : record.collectibleId != null
         ? Routes.collectible(record.collectibleId!)
         : null;
+    // Every entry answers a tap: the whole result, else the piece, else what to do about it.
+    void open() {
+      if (record.restored != null) {
+        context.push(Routes.scanRecord(record.id));
+      } else if (route != null) {
+        context.push(Routes.overTabs(route));
+      } else {
+        showToast(context, l10n.scanHistorySummaryOnly, icon: Icons.info_outline);
+      }
+    }
+
     return AppCard(
-      onTap: route == null ? null : () => context.push(Routes.overTabs(route)),
+      onTap: open,
       padding: const EdgeInsets.all(Space.sm),
       child: Row(
         children: [
@@ -202,7 +215,7 @@ class _RecordCard extends StatelessWidget {
               ],
             ),
           ),
-          if (route != null) Icon(Icons.chevron_right_rounded, color: brand.muted, size: 20),
+          if (record.restored != null || route != null) Icon(Icons.chevron_right_rounded, color: brand.muted, size: 20),
         ],
       ),
     );

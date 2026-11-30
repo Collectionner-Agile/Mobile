@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -14,6 +15,7 @@ import '../../../core/utils/formatters.dart';
 import '../../../core/utils/validators.dart';
 import '../../../core/widgets/ui.dart';
 import '../../communities/application/community_providers.dart';
+import '../../recognition/application/scan_history.dart';
 import '../application/catalog_providers.dart';
 import '../domain/catalog_models.dart';
 
@@ -157,6 +159,10 @@ class _PublishCollectibleScreenState extends ConsumerState<PublishCollectibleScr
         eraYear: int.tryParse(_year.text.trim()),
         recognitionAnalysisId: _analysisId,
       );
+      if (_analysisId case final scanned?) {
+        // Only the history's memory: a failure here must not fail a piece that already exists.
+        unawaited(ref.read(scanHistoryProvider.notifier).markPublished(scanned, created.id).catchError((Object _) {}));
+      }
       var failed = 0;
       for (var i = 0; i < _photos.length; i++) {
         if (mounted) setState(() => _progress = '${l10n.uploadingPhoto} ${l10n.photoCount(i + 1, _photos.length)}');

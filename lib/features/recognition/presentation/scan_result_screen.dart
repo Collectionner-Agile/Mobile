@@ -1,25 +1,35 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../../../app/providers.dart';
 import '../../../app/router/app_router.dart';
 import '../../../app/theme/tokens.dart';
 import '../../../core/media/artwork.dart';
+import '../../../core/media/image_pipeline.dart';
+import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/collectible_image.dart';
 import '../../../core/widgets/pressable.dart';
 import '../../../core/widgets/ui.dart';
 import '../../../l10n/generated/app_localizations.dart';
+import '../../auctions/application/bid_events.dart' show timeAgo;
 import '../../catalog/application/catalog_providers.dart';
 import '../../catalog/domain/catalog_models.dart';
 import '../../catalog/presentation/publish_collectible_screen.dart';
+import '../../favorites/favorites.dart';
 import '../application/scan_controller.dart';
+import '../application/scan_history.dart';
 import '../domain/recognition_models.dart';
 
 class ScanResultScreen extends ConsumerStatefulWidget {
-  const ScanResultScreen({super.key});
+  const ScanResultScreen({super.key, this.recordId});
+
+  /// A past scan from the history; null shows the scan just made.
+  final String? recordId;
 
   @override
   ConsumerState<ScanResultScreen> createState() => _ScanResultScreenState();
@@ -31,11 +41,18 @@ class _ScanResultScreenState extends ConsumerState<ScanResultScreen> {
   int? _chosen;
   _FeedbackState _feedback = _FeedbackState.idle;
 
+  /// What the user said the piece really is, once that answer was sent.
+  RecognitionFeedback? _correction;
+
   Future<void> _sendFeedback(RecognitionResult result, RecognitionFeedback feedback) async {
     setState(() => _feedback = _FeedbackState.sending);
     try {
       await ref.read(recognitionRepositoryProvider).sendFeedback(result.analysisId, feedback);
-      if (mounted) setState(() => _feedback = _FeedbackState.sent);
+      if (!mounted) return;
+      setState(() {
+        _feedback = _FeedbackState.sent;
+        _correction = feedback.verdict == FeedbackVerdict.incorrect ? feedback : null;
+      });
     } catch (_) {
       if (!mounted) return;
       setState(() => _feedback = _FeedbackState.idle);
@@ -65,32 +82,49 @@ class _ScanResultScreenState extends ConsumerState<ScanResultScreen> {
 
   /// Continuing with a proposed match is an answer too; it is sent quietly and
   /// flagged as implicit, unless the user already answered explicitly.
-  void _recordChoice(RecognitionResult result, CatalogMatch match) {
+  void _recordChoice(RecognitionResult result, CatalogMatch match) => _sendQuietly(
+    result,
+    RecognitionFeedback(verdict: FeedbackVerdict.choseMatch, collectibleId: match.collectibleId, implicit: true),
+  );
+
+  void _sendQuietly(RecognitionResult result, RecognitionFeedback feedback) {
     if (result.analysisId.isEmpty || _feedback != _FeedbackState.idle) return;
     unawaited(
-      ref
-          .read(recognitionRepositoryProvider)
-          .sendFeedback(
-            result.analysisId,
-            RecognitionFeedback(
-              verdict: FeedbackVerdict.choseMatch,
-              collectibleId: match.collectibleId,
-              implicit: true,
-            ),
-          )
-          .catchError((Object _) {}),
+      ref.read(recognitionRepositoryProvider).sendFeedback(result.analysisId, feedback).catchError((Object _) {}),
     );
   }
 
+  bool get _isPast => widget.recordId != null;
+
+  /// Back to the scanner: closing this result, or leaving the history it was opened from.
+  void _backToScanner() => _isPast ? context.go(Routes.scan) : context.pop();
+
   void _newScan() {
     ref.read(scanControllerProvider.notifier).reset();
-    context.pop();
+    _backToScanner();
   }
 
-  void _retake() {
-    // Back to the preview with the same photo, ready to crop or replace.
-    ref.read(scanControllerProvider.notifier).cancel();
-    context.pop();
+  void _useNewPhoto(String path) {
+    ref.read(scanControllerProvider.notifier).usePhoto(path);
+    _backToScanner();
+  }
+
+  /// Straight to the camera. Closing it without a photo keeps this result on screen.
+  Future<void> _takeAnother() async {
+    final path = await context.push<String>(Routes.camera);
+    if (path != null && mounted) _useNewPhoto(path);
+  }
+
+  Future<void> _pickAnother() async {
+    final l10n = context.l10n;
+    try {
+      final picked = await ImageSourcePicker().pick(ImageSource.gallery);
+      if (picked != null && mounted) _useNewPhoto(picked.path);
+    } on PickException {
+      if (mounted) showToast(context, l10n.permissionGalleryDenied, error: true);
+    } catch (_) {
+      if (mounted) showToast(context, l10n.imageUnreadable, error: true);
+    }
   }
 
   void _openMatch(CatalogMatch match) {
@@ -101,26 +135,52 @@ class _ScanResultScreenState extends ConsumerState<ScanResultScreen> {
     }
   }
 
-  void _register(RecognitionResult result) {
-    final scan = ref.read(scanControllerProvider);
+  /// The photo of the scan being shown, when it can still be attached to a new piece.
+  (String?, int) _photo() {
+    if (!_isPast) {
+      final scan = ref.read(scanControllerProvider);
+      return (scan.imagePath, scan.quarterTurns);
+    }
+    final record = _record(ref.read(scanHistoryProvider));
+    final path = record?.photoPath;
+    return path != null && File(path).existsSync() ? (path, record!.quarterTurns) : (null, 0);
+  }
+
+  ScanRecord? _record(List<ScanRecord> history) => history.where((r) => r.id == widget.recordId).firstOrNull;
+
+  /// Opens the publish form with what is known. With a [correction], the user's words replace the
+  /// AI's, and its description of the piece is left out: it described something else.
+  void _register(RecognitionResult result, {RecognitionFeedback? correction}) {
+    String? typed(String? value) => value == null || value.trim().isEmpty ? null : value.trim();
+    final correctedName = typed(correction?.correctedName);
+    final (photoPath, quarterTurns) = _photo();
     context.push(
       Routes.publishCollectible,
       extra: PublishPrefill(
-        name: result.productName,
-        category: result.catalogCategory ?? result.category,
-        description: prefillDescription(result, context.l10n),
-        photoPath: scan.imagePath,
-        photoQuarterTurns: scan.quarterTurns,
+        name: correctedName ?? result.productName,
+        category: typed(correction?.correctedCategory) ?? result.catalogCategory ?? result.category,
+        description: correctedName == null ? prefillDescription(result, context.l10n) : null,
+        photoPath: photoPath,
+        photoQuarterTurns: quarterTurns,
         analysisId: result.analysisId,
       ),
     );
+  }
+
+  /// "None of these is it": that answers the proposal, and leads to registering the piece.
+  void _noneOfThem(RecognitionResult result) {
+    _sendQuietly(result, const RecognitionFeedback(verdict: FeedbackVerdict.incorrect, implicit: true));
+    _register(result);
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final brand = context.brand;
-    final result = ref.watch(scanControllerProvider.select((state) => state.result));
+    final live = ref.watch(scanControllerProvider.select((state) => state.result));
+    final history = ref.watch(scanHistoryProvider);
+    final past = _isPast ? _record(history) : null;
+    final result = _isPast ? past?.restored : live;
     if (result == null) {
       return Scaffold(
         appBar: AppBar(),
@@ -132,6 +192,8 @@ class _ScanResultScreenState extends ConsumerState<ScanResultScreen> {
     final selected = _chosen == null
         ? null
         : matches.firstWhere((m) => m.collectibleId == _chosen, orElse: () => matches.first);
+    final registered = history.where((r) => r.id == result.analysisId).firstOrNull?.publishedCollectibleId;
+    final ownPiece = !requiresChoice && (result.catalogMatch?.ownedByMe ?? false);
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.resultTitle)),
@@ -153,20 +215,26 @@ class _ScanResultScreenState extends ConsumerState<ScanResultScreen> {
                     style: context.text.headlineSmall,
                   ),
                   const SizedBox(height: Space.sm),
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: StatusBadge(status: result.purchaseStatus),
+                  Wrap(
+                    spacing: Space.xs,
+                    runSpacing: Space.xs,
+                    children: [
+                      StatusBadge(status: result.purchaseStatus, reasonCode: result.reasonCode),
+                      if (ownPiece) InfoChip(label: l10n.yourItem, icon: Icons.person_outline, color: brand.info),
+                    ],
                   ),
                   if (result.reason != null) ...[
                     const SizedBox(height: Space.sm),
                     Text(result.reason!, style: context.text.bodyMedium),
                   ],
-                  if (result.confidence != null) ...[
-                    const SizedBox(height: Space.lg),
-                    _ConfidenceBar(value: result.confidence!),
+                  if (past != null) ...[
+                    const SizedBox(height: Space.sm),
+                    Text(
+                      l10n.pastResultNote(timeAgo(context, past.at)),
+                      style: context.text.bodySmall?.copyWith(color: brand.muted),
+                    ),
                   ],
-                  const SizedBox(height: Space.lg),
-                  _Facts(result: result),
+                  // What can be done comes first; what the photo showed is detail below it.
                   if (matches.isNotEmpty) ...[
                     const SizedBox(height: Space.xl),
                     Text(requiresChoice ? l10n.alternatives : l10n.catalogMatch, style: context.text.titleMedium),
@@ -178,6 +246,7 @@ class _ScanResultScreenState extends ConsumerState<ScanResultScreen> {
                     for (final match in matches) ...[
                       _MatchCard(
                         match: match,
+                        showOwner: requiresChoice,
                         selected: requiresChoice
                             ? _chosen == match.collectibleId
                             : identical(match, result.catalogMatch),
@@ -188,11 +257,31 @@ class _ScanResultScreenState extends ConsumerState<ScanResultScreen> {
                       const SizedBox(height: Space.sm),
                     ],
                   ],
+                  if (registered != null) ...[
+                    const SizedBox(height: Space.sm),
+                    Text(l10n.alreadyRegistered, style: context.text.bodyMedium),
+                  ] else if (result.reasonCode == 'NOT_OFFERED' && !ownPiece) ...[
+                    const SizedBox(height: Space.sm),
+                    Text(l10n.notOfferedNext, style: context.text.bodyMedium),
+                  ],
                   const SizedBox(height: Space.lg),
-                  ..._actions(context, result, requiresChoice, selected),
+                  ..._actions(context, result, requiresChoice, selected, registered),
+                  if (result.confidence != null) ...[
+                    const SizedBox(height: Space.lg),
+                    _ConfidenceBar(value: result.confidence!),
+                  ],
+                  const SizedBox(height: Space.lg),
+                  _Facts(result: result),
                   if (result.analysisId.isNotEmpty) ...[
                     const SizedBox(height: Space.lg),
-                    _FeedbackCard(state: _feedback, onYes: () => _confirm(result), onNo: () => _correct(result)),
+                    _FeedbackCard(
+                      state: _feedback,
+                      onYes: () => _confirm(result),
+                      onNo: () => _correct(result),
+                      onRegister: _correction == null || registered != null
+                          ? null
+                          : () => _register(result, correction: _correction),
+                    ),
                   ],
                   const SizedBox(height: Space.lg),
                   Text(l10n.resultDisclaimer, style: context.text.bodySmall?.copyWith(color: brand.muted)),
@@ -212,21 +301,50 @@ class _ScanResultScreenState extends ConsumerState<ScanResultScreen> {
     );
   }
 
-  List<Widget> _actions(BuildContext context, RecognitionResult result, bool requiresChoice, CatalogMatch? selected) {
+  /// Every answer of the scanner has a next step here: no result is a dead end.
+  List<Widget> _actions(
+    BuildContext context,
+    RecognitionResult result,
+    bool requiresChoice,
+    CatalogMatch? selected,
+    int? registered,
+  ) {
     final l10n = context.l10n;
+    final newScan = TextButton.icon(onPressed: _newScan, icon: const Icon(Icons.refresh), label: Text(l10n.newScan));
+    Widget secondary(String label, IconData icon, VoidCallback onPressed) =>
+        OutlinedButton.icon(onPressed: onPressed, icon: Icon(icon), label: Text(label));
+    final takeAnother = secondary(l10n.actionRetake, Icons.photo_camera_outlined, _takeAnother);
+
+    if (registered != null) {
+      return [
+        BusyButton(
+          label: l10n.actionViewMyPiece,
+          icon: Icons.inventory_2_outlined,
+          onPressed: () => context.push(Routes.overTabs(Routes.collectible(registered))),
+        ),
+        const SizedBox(height: Space.xs),
+        takeAnother,
+        newScan,
+      ];
+    }
+
+    final match = result.catalogMatch;
+    // What opening a piece leads to, in the words of what can be done there.
+    String openLabel(CatalogMatch? piece) {
+      if (piece == null) return l10n.actionViewRecord;
+      if (piece.ownedByMe) return piece.auctionOpen ? l10n.actionViewMyAuction : l10n.actionViewMyPiece;
+      if (piece.auctionOpen) return l10n.actionPlaceBid;
+      return piece.onSale ? l10n.actionBuy : l10n.actionViewRecord;
+    }
+
     final primary = switch (result.suggestedAction) {
-      SuggestedAction.placeBid when result.catalogMatch != null => BusyButton(
-        label: l10n.actionPlaceBid,
-        icon: Icons.gavel,
-        onPressed: () => _openMatch(result.catalogMatch!),
-      ),
-      SuggestedAction.viewRecord when result.catalogMatch != null => BusyButton(
-        label: l10n.actionViewRecord,
-        icon: Icons.inventory_2_outlined,
-        onPressed: () => _openMatch(result.catalogMatch!),
+      SuggestedAction.placeBid || SuggestedAction.viewRecord when match != null => BusyButton(
+        label: openLabel(match),
+        icon: match.auctionOpen ? Icons.gavel : Icons.inventory_2_outlined,
+        onPressed: () => _openMatch(match),
       ),
       SuggestedAction.reviewMatches when requiresChoice => BusyButton(
-        label: selected?.auctionOpen == true ? l10n.actionPlaceBid : l10n.actionViewRecord,
+        label: openLabel(selected),
         icon: Icons.arrow_forward,
         onPressed: selected == null
             ? null
@@ -240,46 +358,106 @@ class _ScanResultScreenState extends ConsumerState<ScanResultScreen> {
         icon: Icons.add,
         onPressed: () => _register(result),
       ),
-      _ => BusyButton(label: l10n.actionRetake, icon: Icons.photo_camera_outlined, onPressed: _retake),
+      _ => BusyButton(label: l10n.actionRetake, icon: Icons.photo_camera_outlined, onPressed: _takeAnother),
     };
-    // A detected piece the catalogue doesn't know can always be registered,
-    // whatever action the server suggested first.
-    final canAlsoRegister =
-        result.detected &&
-        result.purchaseStatus == PurchaseStatus.notInCatalog &&
-        result.suggestedAction != SuggestedAction.registerItem;
+
+    final retaking = switch (result.suggestedAction) {
+      SuggestedAction.placeBid || SuggestedAction.viewRecord => match == null,
+      SuggestedAction.reviewMatches => !requiresChoice,
+      SuggestedAction.registerItem => false,
+      SuggestedAction.retakePhoto => true,
+    };
+    final matched =
+        result.suggestedAction == SuggestedAction.placeBid || result.suggestedAction == SuggestedAction.viewRecord;
+    final others = matched && match != null && !match.ownedByMe;
     return [
       primary,
       const SizedBox(height: Space.xs),
-      if (canAlsoRegister)
-        OutlinedButton.icon(
-          onPressed: () => _register(result),
-          icon: const Icon(Icons.add),
-          label: Text(l10n.actionRegister),
+      if (requiresChoice) secondary(l10n.actionNoneMatches, Icons.add, () => _noneOfThem(result)),
+      if (retaking) ...[
+        secondary(l10n.scanGallery, Icons.photo_library_outlined, _pickAnother),
+        secondary(
+          switch (result.purchaseStatus) {
+            PurchaseStatus.unsupportedProduct => l10n.actionRegisterAnyway,
+            // A piece it did detect but the catalogue lacks is simply registered.
+            PurchaseStatus.notInCatalog when result.detected => l10n.actionRegister,
+            _ => l10n.actionRegisterByHand,
+          },
+          Icons.edit_note_outlined,
+          () => _register(result),
         ),
-      if (result.suggestedAction != SuggestedAction.retakePhoto)
-        OutlinedButton.icon(onPressed: _retake, icon: const Icon(Icons.crop_rotate), label: Text(l10n.actionRetake)),
-      TextButton.icon(onPressed: _newScan, icon: const Icon(Icons.refresh), label: Text(l10n.newScan)),
+      ],
+      if (others) ...[
+        if (result.reasonCode == 'NOT_OFFERED' || result.reasonCode == 'SALE_RESERVED')
+          _FavoriteAction(match.collectibleId),
+        secondary(l10n.actionRegisterMine, Icons.add, () => _register(result)),
+      ],
+      // A detected piece the catalogue doesn't know can always be registered,
+      // whatever action the server suggested first.
+      if (!retaking &&
+          result.detected &&
+          result.purchaseStatus == PurchaseStatus.notInCatalog &&
+          result.suggestedAction != SuggestedAction.registerItem)
+        secondary(l10n.actionRegister, Icons.add, () => _register(result)),
+      if (!retaking) takeAnother,
+      newScan,
     ];
   }
 }
 
+/// Saving a piece nobody offers yet, to look at it again later.
+class _FavoriteAction extends ConsumerWidget {
+  const _FavoriteAction(this.collectibleId);
+  final int collectibleId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final saved = ref.watch(favoritesProvider).contains(collectibleId);
+    return OutlinedButton.icon(
+      onPressed: () => ref.read(favoritesProvider.notifier).toggle(collectibleId),
+      icon: Icon(saved ? Icons.favorite : Icons.favorite_border),
+      label: Text(saved ? l10n.actionRemoveFavorite : l10n.actionSaveFavorite),
+    );
+  }
+}
+
+/// The badge's words. "Available" and "not offered" each cover several ways of being offered,
+/// which the reason code tells apart.
+String scanStatusLabel(AppLocalizations l10n, PurchaseStatus status, String? reasonCode) => switch (status) {
+  PurchaseStatus.available => switch (reasonCode) {
+    'ON_SALE' || 'OWN_ON_SALE' => l10n.statusOnSale,
+    'OPEN_AUCTION' || 'OWN_OPEN_AUCTION' => l10n.statusAvailable,
+    _ => l10n.statusOffered,
+  },
+  PurchaseStatus.unavailable => switch (reasonCode) {
+    'SALE_RESERVED' => l10n.statusReserved,
+    'OWN_NOT_OFFERED' => l10n.statusOwnNotOffered,
+    _ => l10n.statusUnavailable,
+  },
+  PurchaseStatus.notInCatalog => l10n.statusNotInCatalog,
+  PurchaseStatus.requiresVerification => l10n.statusRequiresVerification,
+  PurchaseStatus.unsupportedProduct => l10n.statusUnsupported,
+};
+
 class StatusBadge extends StatelessWidget {
-  const StatusBadge({super.key, required this.status});
+  const StatusBadge({super.key, required this.status, this.reasonCode});
   final PurchaseStatus status;
+  final String? reasonCode;
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final brand = context.brand;
-    final (label, icon, color) = switch (status) {
-      PurchaseStatus.available => (l10n.statusAvailable, Icons.gavel, brand.success),
-      PurchaseStatus.unavailable => (l10n.statusUnavailable, Icons.inventory_2_outlined, brand.info),
-      PurchaseStatus.notInCatalog => (l10n.statusNotInCatalog, Icons.search_off, brand.muted),
-      PurchaseStatus.requiresVerification => (l10n.statusRequiresVerification, Icons.help_outline, brand.warning),
-      PurchaseStatus.unsupportedProduct => (l10n.statusUnsupported, Icons.block, brand.danger),
+    final forSale = reasonCode == 'ON_SALE' || reasonCode == 'OWN_ON_SALE';
+    final (icon, color) = switch (status) {
+      PurchaseStatus.available => (forSale ? Icons.sell_outlined : Icons.gavel, brand.success),
+      PurchaseStatus.unavailable => (Icons.inventory_2_outlined, brand.info),
+      PurchaseStatus.notInCatalog => (Icons.search_off, brand.muted),
+      PurchaseStatus.requiresVerification => (Icons.help_outline, brand.warning),
+      PurchaseStatus.unsupportedProduct => (Icons.block, brand.danger),
     };
-    return InfoChip(label: label, icon: icon, color: color);
+    return InfoChip(label: scanStatusLabel(l10n, status, reasonCode), icon: icon, color: color);
   }
 }
 
@@ -393,8 +571,11 @@ class _Facts extends StatelessWidget {
 }
 
 class _MatchCard extends StatelessWidget {
-  const _MatchCard({required this.match, required this.selected, required this.onTap});
+  const _MatchCard({required this.match, required this.selected, required this.onTap, this.showOwner = false});
   final CatalogMatch match;
+
+  /// While choosing among pieces, each one says whether it is yours.
+  final bool showOwner;
   final bool selected;
   final VoidCallback onTap;
 
@@ -441,6 +622,20 @@ class _MatchCard extends StatelessWidget {
                         InfoChip(label: l10n.matchScore((match.score * 100).round())),
                         if (match.auctionOpen)
                           InfoChip(label: l10n.openAuctionTag, icon: Icons.gavel, color: brand.success),
+                        if (match.onSale)
+                          InfoChip(
+                            label: match.salePrice == null
+                                ? l10n.statusOnSale
+                                : l10n.salePriceTag(
+                                    formatMoney(match.salePrice!, Localizations.localeOf(context).languageCode),
+                                  ),
+                            icon: Icons.sell_outlined,
+                            color: brand.success,
+                          ),
+                        if (match.saleStatus == 'reserved')
+                          InfoChip(label: l10n.statusReserved, icon: Icons.lock_clock_outlined, color: brand.warning),
+                        if (showOwner && match.ownedByMe)
+                          InfoChip(label: l10n.yourItem, icon: Icons.person_outline, color: brand.info),
                       ],
                     ),
                   ],
@@ -526,8 +721,11 @@ String _humanize(String key) {
 }
 
 class _FeedbackCard extends StatelessWidget {
-  const _FeedbackCard({required this.state, required this.onYes, required this.onNo});
+  const _FeedbackCard({required this.state, required this.onYes, required this.onNo, this.onRegister});
   final _FeedbackState state;
+
+  /// Set after a correction: the next step is registering what the piece really is.
+  final VoidCallback? onRegister;
   final VoidCallback onYes;
   final VoidCallback onNo;
 
@@ -546,12 +744,25 @@ class _FeedbackCard extends StatelessWidget {
       child: AnimatedSwitcher(
         duration: Motion.of(context, Motion.fast),
         child: state == _FeedbackState.sent
-            ? Row(
+            ? Column(
                 key: const ValueKey('sent'),
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Icon(Icons.check_circle_outline, color: brand.success),
-                  const SizedBox(width: Space.sm),
-                  Expanded(child: Text(l10n.feedbackThanks, style: context.text.bodyMedium)),
+                  Row(
+                    children: [
+                      Icon(Icons.check_circle_outline, color: brand.success),
+                      const SizedBox(width: Space.sm),
+                      Expanded(child: Text(l10n.feedbackThanks, style: context.text.bodyMedium)),
+                    ],
+                  ),
+                  if (onRegister != null) ...[
+                    const SizedBox(height: Space.sm),
+                    OutlinedButton.icon(
+                      onPressed: onRegister,
+                      icon: const Icon(Icons.add),
+                      label: Text(l10n.actionRegisterCorrected),
+                    ),
+                  ],
                 ],
               )
             : Column(

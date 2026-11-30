@@ -23,7 +23,52 @@ class ScanRecord {
     this.auctionId,
     this.auctionOpen = false,
     this.fromServer = false,
+    this.result,
+    this.photoPath,
+    this.quarterTurns = 0,
+    this.publishedCollectibleId,
   });
+
+  /// The whole answer, for scans made on this phone: it can be opened again.
+  final Map<String, dynamic>? result;
+
+  /// The photo that was analysed. It is a temporary file, so it may be gone.
+  final String? photoPath;
+  final int quarterTurns;
+
+  /// The piece the user registered from this scan.
+  final int? publishedCollectibleId;
+
+  String? get reasonCode => result?['reason_code'] as String?;
+
+  /// The stored answer, ready to show; null when only the summary is left.
+  RecognitionResult? get restored {
+    final stored = result;
+    if (stored == null) return null;
+    try {
+      return RecognitionResult.fromJson(stored);
+    } on Object {
+      return null;
+    }
+  }
+
+  ScanRecord published(int collectibleId) => ScanRecord(
+    id: id,
+    at: at,
+    detected: detected,
+    status: status,
+    name: name,
+    category: category,
+    thumbnail: thumbnail,
+    collectibleId: this.collectibleId,
+    auctionId: auctionId,
+    auctionOpen: auctionOpen,
+    fromServer: fromServer,
+    result: result,
+    photoPath: photoPath,
+    quarterTurns: quarterTurns,
+    publishedCollectibleId: collectibleId,
+  );
 
   final String id;
   final DateTime at;
@@ -42,7 +87,12 @@ class ScanRecord {
   /// no thumbnail on this device.
   final bool fromServer;
 
-  factory ScanRecord.fromResult(RecognitionResult result, {String? thumbnail}) {
+  factory ScanRecord.fromResult(
+    RecognitionResult result, {
+    String? thumbnail,
+    String? photoPath,
+    int quarterTurns = 0,
+  }) {
     final match = result.catalogMatch;
     return ScanRecord(
       id: result.analysisId.isEmpty ? DateTime.now().microsecondsSinceEpoch.toString() : result.analysisId,
@@ -55,6 +105,9 @@ class ScanRecord {
       collectibleId: match?.collectibleId,
       auctionId: match?.auctionId,
       auctionOpen: match?.auctionOpen ?? false,
+      result: result.source.isEmpty ? null : result.toStoredJson(),
+      photoPath: photoPath,
+      quarterTurns: quarterTurns,
     );
   }
 
@@ -66,6 +119,7 @@ class ScanRecord {
     name: item.productName,
     category: item.category ?? item.catalogCategory,
     collectibleId: item.matchedCollectibleId ?? item.publishedCollectibleId,
+    publishedCollectibleId: item.publishedCollectibleId,
     fromServer: true,
   );
 
@@ -81,6 +135,10 @@ class ScanRecord {
     'auctionId': auctionId,
     'auctionOpen': auctionOpen,
     'fromServer': fromServer,
+    'result': result,
+    'photoPath': photoPath,
+    'quarterTurns': quarterTurns,
+    'publishedCollectibleId': publishedCollectibleId,
   };
 
   static ScanRecord? fromJson(Object? raw) {
@@ -103,6 +161,10 @@ class ScanRecord {
       auctionId: raw['auctionId'] as int?,
       auctionOpen: raw['auctionOpen'] == true,
       fromServer: raw['fromServer'] == true,
+      result: raw['result'] is Map<String, dynamic> ? raw['result'] as Map<String, dynamic> : null,
+      photoPath: raw['photoPath'] as String?,
+      quarterTurns: raw['quarterTurns'] as int? ?? 0,
+      publishedCollectibleId: raw['publishedCollectibleId'] as int?,
     );
   }
 }
@@ -141,8 +203,14 @@ class ScanHistory extends Notifier<List<ScanRecord>> {
         thumbnail = null;
       }
     }
-    final entry = ScanRecord.fromResult(result, thumbnail: thumbnail);
+    final entry = ScanRecord.fromResult(result, thumbnail: thumbnail, photoPath: photoPath, quarterTurns: quarterTurns);
     await _save([entry, ...state.where((record) => record.id != entry.id)].take(limit).toList());
+  }
+
+  /// Remembers that this scan ended in a registered piece, so it is not registered twice.
+  Future<void> markPublished(String analysisId, int collectibleId) async {
+    if (!state.any((record) => record.id == analysisId)) return;
+    await _save([for (final record in state) record.id == analysisId ? record.published(collectibleId) : record]);
   }
 
   Future<void> remove(String id) async {
