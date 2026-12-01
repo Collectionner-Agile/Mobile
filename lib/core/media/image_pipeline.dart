@@ -1,7 +1,4 @@
-import 'dart:io';
-import 'dart:isolate';
-import 'dart:typed_data';
-
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:image_cropper/image_cropper.dart';
 import 'package:image_picker/image_picker.dart';
@@ -9,6 +6,7 @@ import 'package:image_picker/image_picker.dart';
 import '../../app/config/app_config.dart';
 import '../../app/theme/tokens.dart';
 import 'jpeg_encoder.dart';
+import 'local_file.dart';
 
 export 'jpeg_encoder.dart' show ImageProcessingException, ImageProcessingFailure;
 
@@ -18,16 +16,14 @@ Future<Uint8List> prepareJpeg(
   int quarterTurns = 0,
   int maxDimension = 1600,
   int maxBytes = AppConfig.maxUploadBytes,
-}) {
-  return Isolate.run(
-    () => encodeUploadJpeg(
-      File(path).readAsBytesSync(),
-      quarterTurns: quarterTurns,
-      maxDimension: maxDimension,
-      maxBytes: maxBytes,
-    ),
-  );
+}) async {
+  final source = await readLocalBytes(path);
+  // compute() uses a background isolate on a device and runs in place on the web.
+  return compute(_encodeFile, (source, quarterTurns, maxDimension, maxBytes));
 }
+
+Uint8List _encodeFile((Uint8List, int, int, int) request) =>
+    encodeUploadJpeg(request.$1, quarterTurns: request.$2, maxDimension: request.$3, maxBytes: request.$4);
 
 class PickedImage {
   const PickedImage(this.path);
@@ -97,6 +93,7 @@ Future<String?> cropImage(BuildContext context, String path, {required String ti
         hideBottomControls: false,
       ),
       IOSUiSettings(title: title, aspectRatioLockEnabled: false),
+      if (kIsWeb) WebUiSettings(context: context),
     ],
   );
   return cropped?.path;

@@ -1,6 +1,6 @@
-import 'dart:io';
 
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 
 import '../../app/config/app_config.dart';
 import '../utils/json.dart';
@@ -29,7 +29,7 @@ class ApiClient {
                receiveTimeout: AppConfig.receiveTimeout,
                sendTimeout: AppConfig.receiveTimeout,
                responseType: ResponseType.json,
-               headers: {HttpHeaders.acceptHeader: 'application/json'},
+               headers: {'accept': 'application/json'},
              ),
            ) {
     _dio.interceptors.add(
@@ -37,9 +37,9 @@ class ApiClient {
         onRequest: (options, handler) {
           final token = _readToken();
           if (token != null && options.extra['anonymous'] != true) {
-            options.headers[HttpHeaders.authorizationHeader] = 'Bearer $token';
+            options.headers['authorization'] = 'Bearer $token';
           }
-          options.headers[HttpHeaders.acceptLanguageHeader] = readLanguage();
+          options.headers['accept-language'] = readLanguage();
           handler.next(options);
         },
       ),
@@ -85,6 +85,15 @@ class ApiClient {
   /// (including a non-2xx answer) surface as [ApiException]. Heartbeats arrive
   /// every 25 s, so a minute without data means the connection is dead.
   Stream<SseEvent> events(String path, {Map<String, dynamic>? query, CancelToken? cancelToken}) async* {
+    if (kIsWeb) {
+      // A browser request hands the body over only once it ends, so the web asks again instead:
+      // every 'ready' makes the listener reload what it shows.
+      while (!(cancelToken?.isCancelled ?? false)) {
+        yield const SseEvent('ready', '');
+        await Future<void>.delayed(const Duration(seconds: 10));
+      }
+      return;
+    }
     final Response<ResponseBody> response;
     try {
       response = await _dio.get<ResponseBody>(
@@ -94,7 +103,7 @@ class ApiClient {
         options: Options(
           responseType: ResponseType.stream,
           receiveTimeout: const Duration(seconds: 60),
-          headers: {HttpHeaders.acceptHeader: 'text/event-stream'},
+          headers: {'accept': 'text/event-stream'},
         ),
       );
     } on DioException catch (error) {
@@ -147,11 +156,7 @@ class ApiClient {
       case DioExceptionType.badResponse:
       case DioExceptionType.unknown:
         final response = error.response;
-        if (response == null) {
-          return error.error is SocketException
-              ? const ApiException(ApiErrorKind.network)
-              : const ApiException(ApiErrorKind.network);
-        }
+        if (response == null) return const ApiException(ApiErrorKind.network);
         return fromResponse(response.statusCode ?? 0, response.data, response.headers.value('retry-after'));
     }
   }
