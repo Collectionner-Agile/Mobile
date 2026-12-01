@@ -260,7 +260,13 @@ class _ReviewSheetState extends ConsumerState<_ReviewSheet> {
 
 /// Comment thread used by collectibles and community posts.
 class CommentsSection extends ConsumerWidget {
-  const CommentsSection._({required this.provider, required this.post, required this.delete, required this.invalidate});
+  const CommentsSection._({
+    required this.provider,
+    required this.post,
+    required this.delete,
+    required this.invalidate,
+    this.joinCommunityId,
+  });
 
   factory CommentsSection.collectible({required int collectibleId}) => CommentsSection._(
     provider: collectibleCommentsProvider(collectibleId),
@@ -269,7 +275,8 @@ class CommentsSection extends ConsumerWidget {
     invalidate: (ref) => ref.invalidate(collectibleCommentsProvider(collectibleId)),
   );
 
-  factory CommentsSection.post({required int postId}) => CommentsSection._(
+  factory CommentsSection.post({required int postId, int? joinCommunityId}) => CommentsSection._(
+    joinCommunityId: joinCommunityId,
     provider: postCommentsProvider(postId),
     post: (ref, body) => ref.read(communityRepositoryProvider).addPostComment(postId, body),
     delete: (ref, id) => ref.read(communityRepositoryProvider).deleteComment(id),
@@ -283,6 +290,9 @@ class CommentsSection extends ConsumerWidget {
   final Future<Comment> Function(WidgetRef ref, String body) post;
   final Future<void> Function(WidgetRef ref, int id) delete;
   final void Function(WidgetRef ref) invalidate;
+
+  /// The community a signed-in reader has to join before commenting; null when they may comment.
+  final int? joinCommunityId;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -329,8 +339,17 @@ class CommentsSection extends ConsumerWidget {
                   icon: const Icon(Icons.login),
                   label: Text(l10n.signInToParticipate),
                 )
-              else
+              else if (joinCommunityId case final communityId?) ...[
+                _Muted(l10n.joinToComment),
+                const SizedBox(height: Space.xs),
+                OutlinedButton.icon(
+                  onPressed: () => context.push(Routes.community(communityId)),
+                  icon: const Icon(Icons.groups_outlined),
+                  label: Text(l10n.viewCommunity),
+                ),
+              ] else
                 _CommentComposer(
+                  key: const Key('comment-composer'),
                   onSend: (body) async {
                     await post(ref, body);
                     invalidate(ref);
@@ -395,7 +414,7 @@ class _CommentTile extends StatelessWidget {
 }
 
 class _CommentComposer extends StatefulWidget {
-  const _CommentComposer({required this.onSend});
+  const _CommentComposer({super.key, required this.onSend});
   final Future<void> Function(String body) onSend;
 
   @override

@@ -266,7 +266,12 @@ class _ScanResultScreenState extends ConsumerState<ScanResultScreen> {
                     Text(l10n.notOfferedNext, style: context.text.bodyMedium),
                   ],
                   const SizedBox(height: Space.lg),
-                  ..._actions(context, result, requiresChoice, selected, registered),
+                  // Spaced here once: the actions differ from one answer to another.
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    spacing: Space.xs,
+                    children: _actions(context, result, requiresChoice, selected, registered),
+                  ),
                   if (result.confidence != null) ...[
                     const SizedBox(height: Space.lg),
                     _ConfidenceBar(value: result.confidence!),
@@ -323,7 +328,6 @@ class _ScanResultScreenState extends ConsumerState<ScanResultScreen> {
           icon: Icons.inventory_2_outlined,
           onPressed: () => context.push(Routes.overTabs(Routes.collectible(registered))),
         ),
-        const SizedBox(height: Space.xs),
         takeAnother,
         newScan,
       ];
@@ -373,7 +377,6 @@ class _ScanResultScreenState extends ConsumerState<ScanResultScreen> {
     final others = matched && match != null && !match.ownedByMe;
     return [
       primary,
-      const SizedBox(height: Space.xs),
       if (requiresChoice) secondary(l10n.actionNoneMatches, Icons.add, () => _noneOfThem(result)),
       if (retaking) ...[
         secondary(l10n.scanGallery, Icons.photo_library_outlined, _pickAnother),

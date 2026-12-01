@@ -12,11 +12,11 @@ import '../auctions/domain/auction_models.dart';
 import '../auth/application/session_controller.dart';
 import '../catalog/application/catalog_providers.dart';
 
-enum NoticeKind { outbid, leading, bidOnYours, closingSoon, ended, newPiece, welcome, sale, exchange, rating }
+enum NoticeKind { outbid, leading, bidOnYours, closingSoon, ended, welcome, sale, exchange, rating }
 
 /// Something worth telling the user. Signed in, bids and auction results come
 /// from the server (written where they happen, so they reach every phone);
-/// the rest (closing soon, new pieces, welcome) is derived from the data the
+/// the rest (closing soon, welcome) is derived from the data the
 /// app already loads.
 class Notice {
   const Notice({
@@ -221,7 +221,6 @@ class ReadNotices extends Notifier<Set<String>> {
 final noticesProvider = Provider<List<Notice>>((ref) {
   final user = ref.watch(currentUserProvider);
   final auctions = ref.watch(auctionsProvider).value ?? const [];
-  final pieces = ref.watch(collectiblesProvider).value ?? const [];
   final watched = ref.watch(watchedAuctionsProvider);
   final server = ref.watch(serverNoticesProvider).value;
   // The server already reports bids and results; deriving them again would duplicate them.
@@ -313,30 +312,6 @@ final noticesProvider = Provider<List<Notice>>((ref) {
         ),
       );
     }
-  }
-
-  final fresh =
-      pieces
-          .where(
-            (piece) =>
-                piece.createdAt != null &&
-                now.difference(piece.createdAt!) <= const Duration(days: 7) &&
-                piece.ownerId != user?.id,
-          )
-          .toList()
-        ..sort((a, b) => b.createdAt!.compareTo(a.createdAt!));
-  for (final piece in fresh.take(4)) {
-    notices.add(
-      Notice(
-        id: 'piece-${piece.id}',
-        kind: NoticeKind.newPiece,
-        at: piece.createdAt!,
-        subject: piece.name,
-        amount: piece.value,
-        route: '/catalog/item/${piece.id}',
-        image: piece.artwork,
-      ),
-    );
   }
 
   notices

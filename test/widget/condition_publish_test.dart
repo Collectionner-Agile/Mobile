@@ -185,7 +185,9 @@ void main() {
       expect(find.text(rule), findsOneWidget, reason: rule);
     }
     expect(
-      find.text('Es una estimación del estado a partir de las fotos. No autentica, certifica ni tasa la pieza.'),
+      find.text(
+        'Es una estimación a partir de las fotos. No autentica ni certifica la pieza, y el precio referencial no es una tasación.',
+      ),
       findsOneWidget,
     );
     expect(find.text('0 de 5 fotos'), findsOneWidget);
@@ -454,7 +456,9 @@ void main() {
       expect(find.text('$score de 10 · $label'), findsOneWidget);
       expect(find.text('Escala: 10 Excelente, 8 Muy bueno, 6 Bueno, 4 Regular, 2 Deficiente.'), findsOneWidget);
       expect(
-        find.text('Es una estimación del estado a partir de las fotos. No autentica, certifica ni tasa la pieza.'),
+        find.text(
+          'Es una estimación a partir de las fotos. No autentica ni certifica la pieza, y el precio referencial no es una tasación.',
+        ),
         findsOneWidget,
       );
       expect(find.text('No valorizado por IA'), findsNothing);
@@ -466,6 +470,75 @@ void main() {
 
     expect(find.text('No valorizado por IA'), findsOneWidget);
     expect(find.text('Valorizado por IA'), findsNothing);
+  });
+
+  const priceNote = 'Estimación de la IA, no es una tasación. No consulta precios del mercado.';
+  Map<String, Object?> priced(Object? min, Object? max) => {
+    ...assessment(),
+    'price_estimate': {'min': min, 'max': max, 'currency': 'PEN'},
+  };
+
+  testWidgets('HU11: the result shows a reference price that fills in nothing', (tester) async {
+    final backend = backendWith(answer: priced(120, 180));
+    await openForm(tester, backend: backend);
+    await turnOn(tester);
+    await fillFive(tester);
+    await tapAndSettle(tester, find.byKey(assess));
+
+    final card = find.byKey(result);
+    await show(tester, card);
+    expect(find.descendant(of: card, matching: find.text('Precio referencial (IA)')), findsOneWidget);
+    expect(find.descendant(of: card, matching: find.textContaining('120')), findsOneWidget);
+    expect(find.descendant(of: card, matching: find.textContaining('180')), findsOneWidget);
+    expect(find.descendant(of: card, matching: find.text(priceNote)), findsOneWidget);
+
+    await fillForm(tester);
+    final sent = await publish(tester, backend);
+    // The declared value is the one the person typed, and the app never sends a price of the AI's.
+    expect(sent['value'], 900);
+    expect(sent.keys.where((key) => '$key'.toLowerCase().contains('price')), isEmpty);
+  });
+
+  for (final (name, answer) in [
+    ('no price came', null),
+    ('the range is upside down', (180, 120)),
+    ('a bound is not positive', (0, 50)),
+    ('a bound is missing', (120, null)),
+  ]) {
+    testWidgets('HU11: when $name, the score stands and the form says there is no price', (tester) async {
+      await openForm(
+        tester,
+        backend: backendWith(answer: answer == null ? assessment() : priced(answer.$1, answer.$2)),
+      );
+      await turnOn(tester);
+      await fillFive(tester);
+      await tapAndSettle(tester, find.byKey(assess));
+      await show(tester, find.byKey(result));
+
+      expect(find.text('8 de 10 · Muy bueno'), findsOneWidget);
+      expect(find.text('La IA no pudo estimar un precio.'), findsOneWidget);
+      expect(find.text('Precio referencial (IA)'), findsNothing);
+    });
+  }
+
+  testWidgets('HU11: a published piece shows its reference price and that it is not an appraisal', (tester) async {
+    await openPiece(tester, {
+      'score': 6,
+      'label': 'Bueno',
+      'assessedAt': '2026-11-29T10:00:00Z',
+      'priceEstimate': {'min': 120, 'max': 180, 'currency': 'PEN'},
+    });
+
+    expect(find.text('Precio referencial (IA)'), findsOneWidget);
+    expect(find.text(priceNote), findsOneWidget);
+  });
+
+  testWidgets('HU11: a piece scored without a price shows only the score', (tester) async {
+    await openPiece(tester, {'score': 6, 'label': 'Bueno', 'assessedAt': '2026-11-29T10:00:00Z'});
+
+    expect(find.text('6 de 10 · Bueno'), findsOneWidget);
+    expect(find.text('Precio referencial (IA)'), findsNothing);
+    expect(find.text('La IA no pudo estimar un precio.'), findsNothing);
   });
 
   testWidgets('HU11: in English the closed scale is translated', (tester) async {
@@ -482,7 +555,12 @@ void main() {
   });
 
   testWidgets('HU11: the whole section fits a small phone with large text', (tester) async {
-    await openForm(tester, backend: backendWith(), size: const Size(320, 568), textScale: 2);
+    await openForm(
+      tester,
+      backend: backendWith(answer: priced(1200, 18000)),
+      size: const Size(320, 568),
+      textScale: 2,
+    );
     await turnOn(tester);
     await fillFive(tester);
     await tapAndSettle(tester, find.byKey(assess));

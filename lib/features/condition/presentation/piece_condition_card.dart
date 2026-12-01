@@ -5,6 +5,7 @@ import '../../../core/widgets/kit.dart' show AppCard;
 import '../../../core/widgets/ui.dart';
 import '../domain/condition_models.dart';
 import 'condition_labels.dart';
+import 'price_estimate_block.dart';
 
 /// HU11, on a piece's page: the AI condition score it was published with, or that it has none.
 class PieceConditionCard extends StatelessWidget {
@@ -41,6 +42,10 @@ class PieceConditionCard extends StatelessWidget {
           const SizedBox(height: Space.xs),
           Text(conditionScoreLine(l10n, condition.score), style: context.text.titleLarge),
           const SizedBox(height: Space.xs),
+          if (condition.price case final price?) ...[
+            PriceEstimateBlock(price: price),
+            const SizedBox(height: Space.xs),
+          ],
           Text(l10n.conditionScale, style: muted),
           const SizedBox(height: Space.xxs),
           Text(l10n.conditionDisclaimer, style: muted),

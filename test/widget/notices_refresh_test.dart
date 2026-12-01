@@ -71,6 +71,17 @@ const _toBackground = [AppLifecycleState.inactive, AppLifecycleState.hidden, App
 const _toForeground = [AppLifecycleState.hidden, AppLifecycleState.inactive, AppLifecycleState.resumed];
 
 void main() {
+  testWidgets('another collector publishing a piece is not a notice for me', (tester) async {
+    final backend = Fixtures.standardBackend()
+      ..json('GET', '/api/v1/collectibles', [
+        {...Fixtures.collectible(id: 2), 'ownerId': 3, 'createdAt': DateTime.now().toUtc().toIso8601String()},
+      ]);
+    final app = await pumpApp(tester, backend: backend, signedIn: true);
+    await settle(tester);
+
+    expect(_ids(app).where((id) => id.startsWith('piece-')), isEmpty);
+  });
+
   testWidgets('opening the notices shows what arrived after signing in', (tester) async {
     final server = _Server();
     await pumpApp(tester, backend: server.backend, signedIn: true);

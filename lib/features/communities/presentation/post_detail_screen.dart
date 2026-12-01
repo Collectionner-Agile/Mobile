@@ -39,6 +39,14 @@ class PostDetailScreen extends ConsumerWidget {
     }
   }
 
+  /// The note's community when the reader is not in it. While membership is unknown the comment box
+  /// stays: the server has the last word.
+  int? _communityToJoin(WidgetRef ref, Post post) {
+    final communityId = post.communityId;
+    if (communityId == null) return null;
+    return ref.watch(communityProvider(communityId)).value?.isJoined == false ? communityId : null;
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final post = ref.watch(postProvider(id));
@@ -116,7 +124,9 @@ class PostDetailScreen extends ConsumerWidget {
                 ),
               ),
             ),
-            ContentWidth(child: CommentsSection.post(postId: data.id)),
+            ContentWidth(
+              child: CommentsSection.post(postId: data.id, joinCommunityId: _communityToJoin(ref, data)),
+            ),
           ],
         ),
       ),

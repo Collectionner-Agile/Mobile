@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -486,11 +485,12 @@ class _Preview extends ConsumerWidget {
                       spacing: Space.xs,
                       runSpacing: Space.xs,
                       children: [
-                        OutlinedButton.icon(
-                          onPressed: () => _crop(context, ref),
-                          icon: const Icon(Icons.crop),
-                          label: Text(l10n.scanCrop),
-                        ),
+                        if (ref.watch(photoCropAvailableProvider))
+                          OutlinedButton.icon(
+                            onPressed: () => _crop(context, ref),
+                            icon: const Icon(Icons.crop),
+                            label: Text(l10n.scanCrop),
+                          ),
                         OutlinedButton.icon(
                           onPressed: controller.rotate,
                           icon: const Icon(Icons.rotate_90_degrees_cw_outlined),

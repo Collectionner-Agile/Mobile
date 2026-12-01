@@ -13,6 +13,7 @@ import '../application/condition_draft.dart';
 import '../application/condition_photo.dart';
 import '../domain/condition_models.dart';
 import 'condition_labels.dart';
+import 'price_estimate_block.dart';
 
 /// HU11, in the publish form: off by default. Turned on, it takes five photos and shows the score
 /// the AI gives them, read-only. Nothing here can stop the piece from being published without one.
@@ -299,7 +300,12 @@ class _Result extends StatelessWidget {
               const SizedBox(height: Space.xs),
               Text(observations, style: context.text.bodyMedium),
             ],
-            const SizedBox(height: Space.xs),
+            const SizedBox(height: Space.sm),
+            if (result.price case final price?)
+              PriceEstimateBlock(price: price)
+            else
+              Text(l10n.conditionNoPrice, style: muted),
+            const SizedBox(height: Space.sm),
             Text(l10n.conditionScale, style: muted),
             const SizedBox(height: Space.xxs),
             Text(l10n.conditionLocked, style: muted),
