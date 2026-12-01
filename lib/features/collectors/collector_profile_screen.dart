@@ -85,23 +85,35 @@ class CollectorProfileScreen extends ConsumerWidget {
                       const SizedBox(height: Space.md),
                       AppCard(
                         child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Expanded(
-                              child: StatTile(value: '${pieces.length}', label: l10n.statPieces),
+                              flex: 2,
+                              child: StatTile(
+                                value: '${pieces.length}',
+                                label: l10n.statPieces,
+                                icon: Icons.inventory_2_outlined,
+                                alignment: CrossAxisAlignment.center,
+                              ),
                             ),
+                            // Money is the long figure: it gets the widest column.
                             Expanded(
+                              flex: 3,
                               child: StatTile(
                                 value: context.money(total),
                                 label: l10n.collectorValue,
                                 icon: Icons.diamond_outlined,
+                                alignment: CrossAxisAlignment.center,
                               ),
                             ),
                             Expanded(
+                              flex: 2,
                               child: StatTile(
                                 value: '${auctions.length}',
                                 label: l10n.liveLabel,
                                 icon: Icons.gavel_outlined,
                                 color: brand.live,
+                                alignment: CrossAxisAlignment.center,
                               ),
                             ),
                           ],

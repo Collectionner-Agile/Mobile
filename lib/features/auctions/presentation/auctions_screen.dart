@@ -13,6 +13,9 @@ import '../application/watchlist.dart';
 import '../domain/auction_models.dart';
 import 'widgets/auction_card.dart';
 
+/// An icon sits closer to its chip's edge than the words do; less room after the words evens it out.
+const _iconChipLabel = EdgeInsets.only(left: Space.xs, right: Space.xxs);
+
 class AuctionsScreen extends ConsumerStatefulWidget {
   const AuctionsScreen({super.key});
 
@@ -75,16 +78,19 @@ class _AuctionsScreenState extends ConsumerState<AuctionsScreen> {
                             onSelected: (value) => setState(() => _showClosed = value),
                           ),
                           ActionChip(
+                            labelPadding: _iconChipLabel,
                             avatar: const Icon(Icons.calendar_month_outlined, size: 18),
                             label: Text(l10n.calendarShort),
                             onPressed: () => context.push(Routes.auctionCalendar),
                           ),
                           ActionChip(
+                            labelPadding: _iconChipLabel,
                             avatar: const Icon(Icons.emoji_events_outlined, size: 18),
                             label: Text(l10n.resultsTitle),
                             onPressed: () => context.push(Routes.auctionResults),
                           ),
                           ActionChip(
+                            labelPadding: _iconChipLabel,
                             avatar: const Icon(Icons.gavel_outlined, size: 18),
                             label: Text(l10n.myBidsTitle),
                             onPressed: () => context.push(Routes.myBids),
