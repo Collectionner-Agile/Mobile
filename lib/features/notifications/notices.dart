@@ -12,7 +12,7 @@ import '../auctions/domain/auction_models.dart';
 import '../auth/application/session_controller.dart';
 import '../catalog/application/catalog_providers.dart';
 
-enum NoticeKind { outbid, leading, bidOnYours, closingSoon, ended, newPiece, welcome, sale }
+enum NoticeKind { outbid, leading, bidOnYours, closingSoon, ended, newPiece, welcome, sale, exchange, rating }
 
 /// Something worth telling the user. Signed in, bids and auction results come
 /// from the server (written where they happen, so they reach every phone);
@@ -117,21 +117,30 @@ Notice _fromServer(ServerNotification n) => Notice(
     'OUTBID' => NoticeKind.outbid,
     'NEW_BID' || 'WATCHED_BID' => NoticeKind.bidOnYours,
     final type when type.startsWith('SALE_') => NoticeKind.sale,
+    final type when type.startsWith('EXCHANGE_') => NoticeKind.exchange,
+    'RATING_RECEIVED' => NoticeKind.rating,
     _ => NoticeKind.ended,
   },
   at: n.createdAt,
   title: n.title,
   body: n.body,
-  route: n.targetType == 'auction' && n.targetId != null
-      ? '/auctions/${n.targetId}'
-      : n.targetType == 'collectible' && n.targetId != null
-      ? '/catalog/item/${n.targetId}'
-      : n.targetType == 'sale' && n.targetId != null
-      ? '/sales/${n.targetId}'
-      : null,
+  route: _routeOf(n.targetType, n.targetId),
   serverId: n.id,
   readOnServer: n.read,
 );
+
+/// Where tapping a server notice goes, from what it is about.
+String? _routeOf(String? type, int? id) => id == null
+    ? null
+    : switch (type) {
+        'auction' => '/auctions/$id',
+        'collectible' => '/catalog/item/$id',
+        'sale' => '/sales/$id',
+        'exchange' => '/exchanges/$id',
+        // A person's public page, where their reputation is (HU09).
+        'profile' => '/collectors/$id',
+        _ => null,
+      };
 
 /// How often the server notices are asked for while the app is on screen.
 const serverNoticesRefreshEvery = Duration(seconds: 60);
@@ -171,7 +180,10 @@ final serverNoticesRefreshProvider = Provider<void>((ref) {
     final after = next.value;
     if (before == null || after == null) return;
     final known = {for (final notice in before) notice.id};
-    if (after.any((notice) => !known.contains(notice.id))) ref.invalidate(auctionsProvider);
+    final fresh = after.where((notice) => !known.contains(notice.id)).toList();
+    if (fresh.isNotEmpty) ref.invalidate(auctionsProvider);
+    // An answered exchange moves pieces between owners.
+    if (fresh.any((notice) => notice.kind == NoticeKind.exchange)) ref.invalidate(collectiblesProvider);
   });
 });
 

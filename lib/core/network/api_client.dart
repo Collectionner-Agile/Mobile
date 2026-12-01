@@ -159,7 +159,8 @@ class ApiClient {
   static ApiException fromResponse(int status, Object? data, String? retryAfterHeader) {
     final body = data is Map<String, dynamic> ? data : const <String, dynamic>{};
     final detail = body.stringOrNull('detail') ?? body.stringOrNull('message');
-    final errorCode = body.stringOrNull('errorCode');
+    // The server's stable code. The HU07/09/11 contract calls it `code`; the older modules send `errorCode`.
+    final errorCode = body.stringOrNull('errorCode') ?? body.stringOrNull('code');
     final fields = <String, String>{
       for (final item in body.objects('validationErrors'))
         if (item.stringOrNull('field') != null) item.requireString('field'): item.stringOrNull('message') ?? '',

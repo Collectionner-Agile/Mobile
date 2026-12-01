@@ -26,6 +26,8 @@ final authRepositoryProvider = Provider((ref) => AuthRepository(ref.watch(apiCli
 final catalogRepositoryProvider = Provider((ref) => CatalogRepository(ref.watch(apiClientProvider)));
 final auctionRepositoryProvider = Provider((ref) => AuctionRepository(ref.watch(apiClientProvider)));
 final saleRepositoryProvider = Provider((ref) => SaleRepository(ref.watch(apiClientProvider)));
+final exchangeRepositoryProvider = Provider((ref) => ExchangeRepository(ref.watch(apiClientProvider)));
+final ratingRepositoryProvider = Provider((ref) => RatingRepository(ref.watch(apiClientProvider)));
 final communityRepositoryProvider = Provider((ref) => CommunityRepository(ref.watch(apiClientProvider)));
 final recognitionRepositoryProvider = Provider((ref) => RecognitionRepository(ref.watch(apiClientProvider)));
 final meRepositoryProvider = Provider((ref) => MeRepository(ref.watch(apiClientProvider)));

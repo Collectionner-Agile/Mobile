@@ -14,6 +14,7 @@ import '../auctions/presentation/widgets/auction_card.dart';
 import '../auth/domain/user.dart';
 import '../catalog/application/catalog_providers.dart';
 import '../catalog/presentation/widgets/collectible_card.dart';
+import '../ratings/presentation/reputation_section.dart';
 
 final collectorProvider = FutureProvider.autoDispose.family<AppUser, int>(
   (ref, id) => ref.watch(authRepositoryProvider).publicProfile(id),
@@ -124,6 +125,9 @@ class CollectorProfileScreen extends ConsumerWidget {
                 ),
               ),
             ),
+          ),
+          SliverToBoxAdapter(
+            child: ContentWidth(child: ReputationSection(userId: id)),
           ),
           if (auctions.isNotEmpty) ...[
             SliverToBoxAdapter(child: SectionHeader(title: l10n.collectorAuctions)),

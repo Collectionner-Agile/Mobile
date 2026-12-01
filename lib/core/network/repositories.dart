@@ -8,6 +8,9 @@ import '../../features/auctions/domain/auction_models.dart';
 import '../../features/auth/domain/user.dart';
 import '../../features/catalog/domain/catalog_models.dart';
 import '../../features/communities/domain/community_models.dart';
+import '../../features/condition/domain/condition_models.dart';
+import '../../features/exchanges/domain/exchange_models.dart';
+import '../../features/ratings/domain/rating_models.dart';
 import '../../features/recognition/domain/recognition_models.dart';
 import '../../features/sales/domain/sale_models.dart';
 import '../utils/json.dart';
@@ -163,6 +166,7 @@ class CatalogRepository {
     String? category,
     int? eraYear,
     String? recognitionAnalysisId,
+    String? conditionAssessmentId,
   }) => _api.post(
     '$_v1/collectibles',
     (data) => parseObject(data, Collectible.fromJson),
@@ -176,6 +180,8 @@ class CatalogRepository {
       // Links the new piece to the scan that proposed it: the published listing
       // becomes a user-labelled example for that analysis.
       'recognitionAnalysisId': ?recognitionAnalysisId,
+      // HU11: only the id. The server copies the score from its own assessment.
+      'conditionAssessmentId': ?conditionAssessmentId,
     },
   );
 
@@ -249,7 +255,10 @@ class MeRepository {
   final ApiClient _api;
 
   List<int> _ids(Object? data) => data is Map<String, dynamic> && data['ids'] is List
-      ? [for (final id in data['ids'] as List) if (id is num) id.toInt()]
+      ? [
+          for (final id in data['ids'] as List)
+            if (id is num) id.toInt(),
+        ]
       : const [];
 
   /// [list] is `favorites` (piece ids) or `watchlist` (auction ids).
@@ -377,6 +386,68 @@ class SaleRepository {
       _api.post('$_v1/sales/$id/$action', (data) => parseObject(data, Sale.fromJson));
 }
 
+/// HU07: exchanging one's own piece for another collector's. The server keeps every rule.
+class ExchangeRepository {
+  ExchangeRepository(this._api);
+  final ApiClient _api;
+
+  Future<Exchange> propose({required int offeredCollectibleId, required int requestedCollectibleId, String? message}) =>
+      _api.post(
+        '$_v1/exchanges',
+        (data) => parseObject(data, Exchange.fromJson),
+        body: {
+          'offeredCollectibleId': offeredCollectibleId,
+          'requestedCollectibleId': requestedCollectibleId,
+          'message': ?message,
+        },
+      );
+
+  /// Newest first, both the ones I proposed and the ones I received.
+  Future<List<Exchange>> mine() => _api.get('$_v1/exchanges/mine', (data) => parseList(data, Exchange.fromJson));
+
+  Future<Exchange> exchange(int id) => _api.get('$_v1/exchanges/$id', (data) => parseObject(data, Exchange.fromJson));
+
+  Future<Exchange> accept(int id) => _answer(id, 'accept');
+  Future<Exchange> reject(int id) => _answer(id, 'reject');
+  Future<Exchange> cancel(int id) => _answer(id, 'cancel');
+
+  Future<Exchange> _answer(int id, String action) =>
+      _api.post('$_v1/exchanges/$id/$action', (data) => parseObject(data, Exchange.fromJson));
+}
+
+/// HU09: ratings between the two sides of a finished operation, and the reputation they add up to.
+class RatingRepository {
+  RatingRepository(this._api);
+  final ApiClient _api;
+
+  Future<RatingEligibility> eligibility(RatingOperation operation, int operationId) => _api.get(
+    '$_v1/ratings/eligibility',
+    (data) => parseObject(data, RatingEligibility.fromJson),
+    query: {'operationType': operation.name, 'operationId': operationId},
+  );
+
+  Future<Rating> create({
+    required RatingOperation operation,
+    required int operationId,
+    required int score,
+    String? comment,
+  }) => _api.post(
+    '$_v1/ratings',
+    (data) => parseObject(data, Rating.fromJson),
+    body: {'operationType': operation.name, 'operationId': operationId, 'score': score, 'comment': ?comment},
+  );
+
+  /// Replaces the rating: a null [comment] removes the one it had.
+  Future<Rating> update(int id, {required int score, String? comment}) => _api.put(
+    '$_v1/ratings/$id',
+    (data) => parseObject(data, Rating.fromJson),
+    body: {'score': score, 'comment': comment},
+  );
+
+  Future<Reputation> reputation(int userId) =>
+      _api.get('$_v1/users/$userId/reputation', (data) => parseObject(data, Reputation.fromJson));
+}
+
 class CommunityRepository {
   CommunityRepository(this._api);
   final ApiClient _api;
@@ -473,6 +544,39 @@ class RecognitionRepository {
     cancelToken: cancelToken,
     onSendProgress: onProgress,
   );
+
+  /// HU11: the condition of a piece from exactly five photos. The server does not keep them.
+  Future<ConditionAssessment> assessCondition(
+    List<Uint8List> jpegPhotos, {
+    required String idempotencyKey,
+    CancelToken? cancelToken,
+  }) {
+    final form = FormData();
+    for (final (index, bytes) in jpegPhotos.indexed) {
+      // The same part name five times, which is what the server reads as a list.
+      form.files.add(
+        MapEntry(
+          'images',
+          MultipartFile.fromBytes(
+            bytes,
+            filename: 'condition-${index + 1}.jpg',
+            contentType: DioMediaType('image', 'jpeg'),
+          ),
+        ),
+      );
+    }
+    return _api.post(
+      '$_v1/recognition/condition',
+      (data) => parseObject(data, ConditionAssessment.fromJson),
+      body: form,
+      options: Options(
+        headers: {'Idempotency-Key': idempotencyKey},
+        sendTimeout: AppConfig.recognitionTimeout,
+        receiveTimeout: AppConfig.recognitionTimeout,
+      ),
+      cancelToken: cancelToken,
+    );
+  }
 
   /// Tells the backend whether an analysis was right. Last answer wins on the
   /// server, so sending again for the same analysis replaces the earlier one.

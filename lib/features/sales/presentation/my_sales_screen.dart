@@ -8,6 +8,9 @@ import '../../../core/media/artwork.dart';
 import '../../../core/widgets/collectible_image.dart';
 import '../../../core/widgets/kit.dart';
 import '../../../core/widgets/ui.dart';
+import '../../auth/application/session_controller.dart';
+import '../../ratings/domain/rating_models.dart';
+import '../../ratings/presentation/rating_section.dart';
 import '../application/sale_providers.dart';
 import '../domain/sale_models.dart';
 import 'sale_panel.dart';
@@ -153,6 +156,7 @@ class SaleScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     final sale = ref.watch(saleProvider(id));
+    final userId = ref.watch(currentUserProvider)?.id;
     return Scaffold(
       appBar: AppBar(title: Text(l10n.saleDetailTitle)),
       body: AsyncSwitch(
@@ -169,6 +173,13 @@ class SaleScreen extends ConsumerWidget {
             ContentWidth(child: Text(value.collectibleName ?? '', style: context.text.headlineSmall)),
             const SizedBox(height: Space.md),
             ContentWidth(child: SalePanel(sale: value)),
+            // HU09: once the sale is completed, each of its two sides can rate the other.
+            if (value.status == SaleStatus.completed && value.roleOf(userId) != SaleRole.visitor) ...[
+              const SizedBox(height: Space.md),
+              ContentWidth(
+                child: RatingSection(operation: RatingOperation.sale, operationId: value.id),
+              ),
+            ],
             const SizedBox(height: Space.md),
             ContentWidth(
               child: OutlinedButton.icon(

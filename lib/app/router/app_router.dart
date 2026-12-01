@@ -25,6 +25,8 @@ import '../../features/communities/presentation/edit_community_screen.dart';
 import '../../features/communities/presentation/edit_post_screen.dart';
 import '../../features/communities/presentation/post_detail_screen.dart';
 import '../../features/compare/compare_screen.dart';
+import '../../features/exchanges/presentation/exchange_screen.dart';
+import '../../features/exchanges/presentation/my_exchanges_screen.dart';
 import '../../features/favorites/favorites_screen.dart';
 import '../../features/help/help_screen.dart';
 import '../../features/help/how_it_works_screen.dart';
@@ -73,6 +75,7 @@ abstract final class Routes {
   static const myCollection = '/profile/collection';
   static const forSale = '/sales';
   static const mySales = '/profile/sales';
+  static const myExchanges = '/profile/exchanges';
   static const categories = '/categories';
   static const help = '/help';
   static const howItWorks = '/help/how-it-works';
@@ -114,6 +117,7 @@ abstract final class Routes {
       Uri(path: '/collectors/$id', queryParameters: name == null ? null : {'name': name}).toString();
   static String auction(int id) => '/auctions/$id';
   static String sale(int id) => '/sales/$id';
+  static String exchange(int id) => '/exchanges/$id';
   static String community(int id) => '/communities/$id';
   static String editCommunity(int id) => '/communities/$id/edit';
   static String newPost(int communityId) => '/communities/$communityId/post';
@@ -129,7 +133,7 @@ abstract final class Routes {
       RegExp(r'^/communities/\d+/(post|edit)$').hasMatch(location) ||
       RegExp(r'^/posts/\d+/edit$').hasMatch(location) ||
       location == changePassword ||
-      RegExp(r'^/sales/\d+$').hasMatch(location);
+      RegExp(r'^/(sales|exchanges)/\d+$').hasMatch(location);
 }
 
 final _rootKey = GlobalKey<NavigatorState>(debugLabel: 'root');
@@ -319,6 +323,12 @@ final routerProvider = Provider<GoRouter>((ref) {
         parentNavigatorKey: _rootKey,
         path: '/sales/:id',
         builder: (_, state) => SaleScreen(id: int.parse(state.pathParameters['id']!)),
+      ),
+      GoRoute(parentNavigatorKey: _rootKey, path: Routes.myExchanges, builder: (_, _) => const MyExchangesScreen()),
+      GoRoute(
+        parentNavigatorKey: _rootKey,
+        path: '/exchanges/:id',
+        builder: (_, state) => ExchangeScreen(id: _id(state)),
       ),
       GoRoute(parentNavigatorKey: _rootKey, path: Routes.settings, builder: (_, _) => const SettingsScreen()),
       GoRoute(

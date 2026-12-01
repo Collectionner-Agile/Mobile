@@ -26,6 +26,8 @@ class EditCollectibleScreen extends ConsumerWidget {
         final l10n = context.l10n;
         final blocked = piece.ownerId != userId
             ? l10n.editNotOwner
+            : piece.exchangeId != null
+            ? l10n.editInExchange
             : piece.isInProcess
             ? l10n.editInProcess
             : null;
