@@ -100,9 +100,8 @@ class _AuthPage extends StatelessWidget {
   }
 }
 
-/// "Continue with Google" plus the divider above the password form. Checks
-/// with the server first so an unconfigured provider is explained instead of
-/// opening a browser on a dead route.
+/// "Continue with Google" plus the divider above the password form. Shown only
+/// when the server says it can complete that sign-in.
 class _GoogleSignIn extends ConsumerStatefulWidget {
   const _GoogleSignIn({required this.from});
   final String? from;
@@ -126,13 +125,6 @@ class _GoogleSignInState extends ConsumerState<_GoogleSignIn> {
     final l10n = context.l10n;
     setState(() => _busy = true);
     try {
-      final providers = await ref.read(oauthProvidersProvider.future);
-      if (!mounted) return;
-      if (!providers.contains('google')) {
-        ref.invalidate(oauthProvidersProvider);
-        showToast(context, l10n.googleUnavailable, error: true);
-        return;
-      }
       await ref.read(sessionProvider.notifier).signInWithGoogle();
       if (mounted) await _leaveAuth(context, widget.from);
     } on OAuthSignInException catch (error) {
@@ -146,6 +138,8 @@ class _GoogleSignInState extends ConsumerState<_GoogleSignIn> {
 
   @override
   Widget build(BuildContext context) {
+    final providers = ref.watch(oauthProvidersProvider).value ?? const <String>{};
+    if (!providers.contains('google')) return const SizedBox.shrink();
     final l10n = context.l10n;
     final brand = context.brand;
     return Column(
@@ -310,13 +304,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 validator: validators.required,
                 onSubmitted: (_) => _submit(),
               ),
-              Align(
-                alignment: Alignment.centerRight,
-                child: TextButton(
-                  onPressed: () => context.push(Routes.forgotPassword),
-                  child: Text(l10n.forgotPassword),
+              if (ref.watch(passwordRecoveryProvider).value ?? false)
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton(
+                    onPressed: () => context.push(Routes.forgotPassword),
+                    child: Text(l10n.forgotPassword),
+                  ),
                 ),
-              ),
               _FormError(_error),
               const SizedBox(height: Space.md),
               BusyButton(label: l10n.signIn, busy: _busy, onPressed: _submit),

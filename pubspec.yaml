@@ -46,6 +46,7 @@ flutter:
   assets:
     - assets/branding/
     - assets/images/collectibles/cards/
+    - assets/images/collectibles/categories/
     - assets/images/collectibles/figures/
     - assets/images/collectibles/games/
     - assets/images/collectibles/records/

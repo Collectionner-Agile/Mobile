@@ -1,6 +1,7 @@
 /// Same rules as the web (`src/lib/site.ts` resolveCollectibleImage): records
 /// that only carry a flat SVG placeholder get the curated illustration for
 /// their object, else for their category. Real photos are never replaced.
+/// Unlike the web, building sets and video games have their own category picture.
 library;
 
 const _byName = <(String, String)>[
@@ -18,10 +19,15 @@ const _generatedCategoryArt =
 String categoryArtwork(String? category) {
   final value = (category ?? '').toLowerCase();
   bool has(String pattern) => RegExp(pattern).hasMatch(value);
-  if (has(r'videojuego|game|gaming|consol|cartucho|retro')) return '/assets/collectibles/games/retro-console.webp';
-  if (has(r'lego|figura|figure|space|sci.?fi')) return '/assets/collectibles/figures/space-explorer.webp';
+  // Building sets and video games have their own pictures: each tile must show what it holds.
+  if (has(r'lego')) return '/assets/collectibles/records/star-destroyer-model.webp';
+  if (has(r'videojuego|video ?game|cartucho')) return '/assets/collectibles/records/zelda-adventure-set.webp';
+  if (has(r'game|gaming|consol|retro')) return '/assets/collectibles/games/retro-console.webp';
+  if (has(r'figura|figure|space|sci.?fi')) return '/assets/collectibles/figures/space-explorer.webp';
   if (has(r'carta|card|tcg|pokemon|magic|yu.?gi.?oh')) return '/assets/collectibles/cards/original-fantasy-card.webp';
   if (has(r'reloj|watch|horolog|cron[oó]grafo')) return '/assets/collectibles/watches/mechanical-watch.webp';
+  if (has(r'vinil|vinyl|disco')) return '/assets/collectibles/categories/vinyl-records.jpg';
+  if (has(r'memorabilia')) return '/assets/collectibles/categories/stamp-album.jpg';
   return '/assets/editorial/archival-instrument.webp';
 }
 

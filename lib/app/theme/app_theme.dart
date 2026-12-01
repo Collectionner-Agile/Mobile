@@ -218,7 +218,11 @@ abstract final class AppTheme {
         checkmarkColor: c.paper,
         side: BorderSide(color: c.line),
         shape: const StadiumBorder(),
-        labelStyle: text.labelMedium?.copyWith(color: c.ink),
+        // A selected FilterChip keeps this style (only ChoiceChip takes the secondary one), so the
+        // colour has to follow the state: the selected fill is ink.
+        labelStyle: text.labelMedium?.copyWith(
+          color: WidgetStateColor.resolveWith((states) => states.contains(WidgetState.selected) ? c.paper : c.ink),
+        ),
         secondaryLabelStyle: text.labelMedium?.copyWith(color: c.paper),
         padding: const EdgeInsets.symmetric(horizontal: Space.xs, vertical: Space.xxs),
         showCheckmark: false,

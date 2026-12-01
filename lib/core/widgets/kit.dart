@@ -549,24 +549,35 @@ class StatTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final brand = context.brand;
-    return Column(
-      crossAxisAlignment: alignment ?? CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        if (icon != null) ...[Icon(icon, size: 18, color: color ?? brand.muted), const SizedBox(height: Space.xs)],
-        // A figure cut short reads as another figure: a long one shrinks instead.
-        FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Text(
-            value,
-            maxLines: 1,
-            softWrap: false,
-            style: Fonts.figures(context.text.headlineMedium).copyWith(color: brand.ink),
+    final figure = Fonts.figures(context.text.headlineMedium).copyWith(color: brand.ink);
+    // One height for every figure, so a shrunk one stays level with its neighbours.
+    final figureHeight = MediaQuery.textScalerOf(context).scale(figure.fontSize!) * (figure.height ?? 1.3);
+    // Tiles stand side by side: the room at the sides keeps a long figure off its neighbour.
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: Space.xxs),
+      child: Column(
+        crossAxisAlignment: alignment ?? CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (icon != null) ...[Icon(icon, size: 18, color: color ?? brand.muted), const SizedBox(height: Space.xs)],
+          // A figure cut short reads as another figure: a long one shrinks instead.
+          SizedBox(
+            height: figureHeight,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(value, maxLines: 1, softWrap: false, style: figure),
+            ),
           ),
-        ),
-        const SizedBox(height: 2),
-        Text(label, maxLines: 2, overflow: TextOverflow.ellipsis, style: context.text.bodySmall),
-      ],
+          const SizedBox(height: 2),
+          Text(
+            label,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            textAlign: alignment == CrossAxisAlignment.center ? TextAlign.center : null,
+            style: context.text.bodySmall,
+          ),
+        ],
+      ),
     );
   }
 }
