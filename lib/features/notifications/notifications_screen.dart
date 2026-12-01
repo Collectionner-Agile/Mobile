@@ -208,6 +208,8 @@ class _NoticeCard extends StatelessWidget {
       ),
       // Sale notices always come from the server with their own title and body.
       NoticeKind.sale => (Icons.handshake_outlined, brand.success, l10n.saleDetailTitle, subject),
+      NoticeKind.exchange => (Icons.swap_horiz_rounded, brand.info, l10n.exchangeDetailTitle, subject),
+      NoticeKind.rating => (Icons.star_outline_rounded, brand.accent, l10n.reputationTitle, subject),
     };
     // Server notices bring their own words (with the piece and the amounts already in them).
     final title = notice.title ?? derivedTitle;

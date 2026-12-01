@@ -137,6 +137,12 @@ class DemoBackend implements HttpClientAdapter {
         me.addAll(body);
         return (200, me);
 
+      // Nobody has rated anyone in the sample data, and there are no exchanges in it.
+      case ('GET', ['users', _, 'reputation']):
+        return (200, {'userId': idAt(1), 'average': null, 'count': 0, 'ratings': const <Object>[]});
+      case ('GET', ['exchanges', 'mine']):
+        return (200, const <Object>[]);
+
       // Catalogue.
       case ('GET', ['collectibles']):
         return (200, list('collectibles'));
@@ -427,7 +433,7 @@ class DemoBackend implements HttpClientAdapter {
       // Needs the real server.
       case ('GET', ['recognition', 'status']):
         return (200, {'enabled': false, 'model': null});
-      case (_, ['recognition', ...]) || (_, ['media', ...]):
+      case (_, ['recognition', ...]) || (_, ['media', ...]) || (_, ['exchanges', ...]) || (_, ['ratings', ...]):
         return (
           503,
           {'title': 'No disponible', 'detail': 'Esta función no está disponible por ahora. Inténtalo más tarde.'},

@@ -1,10 +1,10 @@
 import 'dart:convert';
-import 'dart:io';
-import 'dart:isolate';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image/image.dart' as img;
 
+import '../../../core/media/local_file.dart';
 import '../../../app/preferences.dart';
 import '../../../app/providers.dart';
 import '../domain/recognition_models.dart';
@@ -252,12 +252,15 @@ class ScanHistory extends Notifier<List<ScanRecord>> {
 }
 
 /// Small JPEG of the photo as a data URI, made on a background isolate.
-Future<String> makeThumbnail(String path, {int quarterTurns = 0, int size = 160}) => Isolate.run(() {
-  var image = img.decodeImage(File(path).readAsBytesSync());
+Future<String> makeThumbnail(String path, {int quarterTurns = 0, int size = 160}) async {
+  final source = await readLocalBytes(path);
+  return compute((Uint8List source) {
+  var image = img.decodeImage(source);
   if (image == null) throw const FormatException('unreadable image');
   image = img.bakeOrientation(image);
   final turns = quarterTurns % 4;
   if (turns != 0) image = img.copyRotate(image, angle: 90 * turns);
   final square = img.copyResizeCropSquare(image, size: size);
   return 'data:image/jpeg;base64,${base64Encode(img.encodeJpg(square, quality: 72))}';
-});
+  }, source);
+}

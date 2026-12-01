@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -7,14 +6,18 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../../../core/media/local_file.dart';
 import '../../../app/providers.dart';
 import '../../../app/router/app_router.dart';
 import '../../../app/theme/tokens.dart';
 import '../../../core/media/image_pipeline.dart';
+import '../../../core/network/api_exception.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/utils/validators.dart';
 import '../../../core/widgets/ui.dart';
 import '../../communities/application/community_providers.dart';
+import '../../condition/application/condition_draft.dart';
+import '../../condition/presentation/condition_form_section.dart';
 import '../../recognition/application/scan_history.dart';
 import '../application/catalog_providers.dart';
 import '../domain/catalog_models.dart';
@@ -158,6 +161,7 @@ class _PublishCollectibleScreenState extends ConsumerState<PublishCollectibleScr
         category: _typedCategory,
         eraYear: int.tryParse(_year.text.trim()),
         recognitionAnalysisId: _analysisId,
+        conditionAssessmentId: ref.read(conditionDraftProvider).assessmentId,
       );
       if (_analysisId case final scanned?) {
         // Only the history's memory: a failure here must not fail a piece that already exists.
@@ -180,7 +184,12 @@ class _PublishCollectibleScreenState extends ConsumerState<PublishCollectibleScr
       showToast(context, failed == 0 ? l10n.publishSuccess : l10n.publishPhotosFailed(failed), error: failed > 0);
       context.go(Routes.collectible(created.id));
     } catch (error) {
-      if (mounted) setState(() => _error = describeError(error, l10n));
+      if (!mounted) return;
+      // HU11: drop a score the server will not take, so the next try can go without it.
+      if (error is ApiException && error.errorCode == 'CONDITION_ASSESSMENT_INVALID') {
+        ref.read(conditionDraftProvider.notifier).dropResult();
+      }
+      setState(() => _error = describeError(error, l10n));
     } finally {
       if (mounted) {
         setState(() {
@@ -198,6 +207,9 @@ class _PublishCollectibleScreenState extends ConsumerState<PublishCollectibleScr
     final validators = Validators(l10n);
     final editing = widget.editing != null;
     final categories = ref.watch(categorySuggestionsProvider);
+    // Only for a new piece: a published score never changes. Watching it here keeps the draft
+    // alive for as long as the form.
+    final condition = editing ? const ConditionDraft() : ref.watch(conditionDraftProvider);
 
     return Scaffold(
       appBar: AppBar(title: Text(editing ? l10n.editItem : l10n.publishTitle)),
@@ -235,8 +247,8 @@ class _PublishCollectibleScreenState extends ConsumerState<PublishCollectibleScr
                                       borderRadius: BorderRadius.circular(Radii.sm),
                                       child: RotatedBox(
                                         quarterTurns: _turns[_photos[i]] ?? 0,
-                                        child: Image.file(
-                                          File(_photos[i]),
+                                        child: localImage(
+                                          _photos[i],
                                           width: 92,
                                           height: 92,
                                           fit: BoxFit.cover,
@@ -376,6 +388,8 @@ class _PublishCollectibleScreenState extends ConsumerState<PublishCollectibleScr
                         ),
                         _ => const Skeleton(height: 52, radius: Radii.sm),
                       },
+                      const SizedBox(height: Space.lg),
+                      ConditionFormSection(locked: _busy),
                     ],
                     if (_error != null) ...[
                       const SizedBox(height: Space.md),
@@ -389,11 +403,16 @@ class _PublishCollectibleScreenState extends ConsumerState<PublishCollectibleScr
                       Text(_progress!, style: context.text.bodySmall?.copyWith(color: brand.muted)),
                       const SizedBox(height: Space.xs),
                     ],
+                    if (condition.enabled && condition.result == null && !condition.assessing) ...[
+                      Text(l10n.conditionNoScoreYet, style: context.text.bodySmall?.copyWith(color: brand.muted)),
+                      const SizedBox(height: Space.xs),
+                    ],
                     BusyButton(
                       label: editing ? l10n.saveChanges : l10n.publishSubmit,
                       icon: editing ? Icons.check : Icons.inventory_2_outlined,
                       busy: _busy,
-                      onPressed: _submit,
+                      // While a score is on its way, publishing waits for it or for the switch.
+                      onPressed: condition.enabled && condition.assessing ? null : _submit,
                     ),
                   ],
                 ),

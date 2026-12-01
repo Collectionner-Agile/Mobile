@@ -1,5 +1,6 @@
 import '../../../core/media/artwork.dart';
 import '../../../core/utils/json.dart';
+import '../../condition/domain/condition_models.dart';
 
 class MediaAsset {
   const MediaAsset({required this.id, required this.url, this.name, this.uploaderId, this.createdAt});
@@ -34,6 +35,8 @@ class Collectible {
     this.isLinkedToProcess = false,
     this.auctionId,
     this.saleId,
+    this.exchangeId,
+    this.aiCondition,
     this.primaryImageUrl,
     this.media = const [],
     this.conditionEstimated,
@@ -56,14 +59,20 @@ class Collectible {
 
   /// The piece's open fixed-price sale (active or reserved), if any.
   final int? saleId;
+
+  /// The pending exchange this piece is offered in, if any (HU07).
+  final int? exchangeId;
+
+  /// The AI condition score it was published with, if any (HU11).
+  final AiCondition? aiCondition;
   final String? primaryImageUrl;
   final List<MediaAsset> media;
   final double? conditionEstimated;
   final List<String> completeness;
   final DateTime? createdAt;
 
-  /// In an auction or a sale: what buyers are looking at must not change under them.
-  bool get isInProcess => isLinkedToProcess || auctionId != null || saleId != null;
+  /// In an auction, a sale or an exchange: what others are looking at must not change under them.
+  bool get isInProcess => isLinkedToProcess || auctionId != null || saleId != null || exchangeId != null;
 
   /// Cover image: the explicit primary image, else the first uploaded photo.
   String? get coverUrl => primaryImageUrl ?? (media.isNotEmpty ? media.first.url : null);
@@ -90,6 +99,8 @@ class Collectible {
     isLinkedToProcess: json.boolOr('isLinkedToProcess'),
     auctionId: json.intOrNull('auctionId'),
     saleId: json.intOrNull('saleId'),
+    exchangeId: json.intOrNull('exchangeId'),
+    aiCondition: AiCondition.tryParse(json.objectOrNull('aiCondition')),
     primaryImageUrl: json.stringOrNull('primaryImageUrl'),
     media: json.objects('media').map(MediaAsset.fromJson).toList(growable: false),
     conditionEstimated: json.doubleOrNull('conditionEstimated'),

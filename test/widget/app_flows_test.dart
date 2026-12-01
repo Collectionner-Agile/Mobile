@@ -306,10 +306,13 @@ void main() {
     app.container.read(routerProvider).go(Routes.collectible(1));
     await settle(tester);
     await tester.scrollUntilVisible(find.byType(UserAvatar).first, 200, scrollable: find.byType(Scrollable).first);
+    // A row already built below the fold is only brought up at the next frame.
+    await settle(tester, 4);
     await tester.tap(find.byType(UserAvatar).first);
     await settle(tester);
     expect(find.byType(CollectorProfileScreen), findsOneWidget);
     expect(find.text('Diego Collector'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Sus piezas'), 200, scrollable: find.byType(Scrollable).last);
     expect(find.text('Sus piezas'), findsOneWidget);
   });
 

@@ -19,6 +19,10 @@ import '../../auctions/application/auction_providers.dart';
 import '../../auctions/presentation/create_auction_sheet.dart';
 import '../../auth/application/session_controller.dart';
 import '../../compare/compare_screen.dart';
+import '../../condition/presentation/piece_condition_card.dart';
+import '../../exchanges/application/exchange_providers.dart';
+import '../../exchanges/presentation/piece_exchange_panel.dart';
+import '../../exchanges/presentation/propose_exchange_sheet.dart';
 import '../../favorites/favorites.dart';
 import '../../sales/application/sale_providers.dart';
 import '../../sales/presentation/create_sale_sheet.dart';
@@ -167,6 +171,19 @@ class _DetailBodyState extends ConsumerState<_DetailBody> {
     showToast(context, context.l10n.saleCreated);
   }
 
+  /// HU07. A signed-out person signs in first: sign-in opens on top, so it closes back here.
+  Future<void> _proposeExchange() async {
+    if (ref.read(currentUserProvider) == null) {
+      unawaited(context.push(Routes.login));
+      return;
+    }
+    final sent = await showProposeExchangeSheet(context, requested: widget.item);
+    if (sent == null || !mounted) return;
+    refreshAfterExchange(ref, sent);
+    showToast(context, context.l10n.exchangeSent);
+    unawaited(context.push(Routes.exchange(sent.id)));
+  }
+
   void _openGallery(List<String> urls, int initial) => PhotoViewerScreen.open(
     context,
     urls: urls,
@@ -252,23 +269,25 @@ class _DetailBodyState extends ConsumerState<_DetailBody> {
                       value: 'photo',
                       child: ListTile(leading: const Icon(Icons.add_a_photo_outlined), title: Text(l10n.addPhoto)),
                     ),
-                    if (!item.isLinkedToProcess && item.auctionId == null)
+                    if (!item.isInProcess)
                       PopupMenuItem(
                         value: 'auction',
                         child: ListTile(leading: const Icon(Icons.gavel_outlined), title: Text(l10n.startAuction)),
                       ),
-                    if (!item.isLinkedToProcess && item.auctionId == null && item.saleId == null)
+                    if (!item.isInProcess)
                       PopupMenuItem(
                         value: 'sale',
                         child: ListTile(leading: const Icon(Icons.sell_outlined), title: Text(l10n.sellPiece)),
                       ),
-                    PopupMenuItem(
-                      value: 'delete',
-                      child: ListTile(
-                        leading: Icon(Icons.delete_outline, color: brand.danger),
-                        title: Text(l10n.deleteItem),
+                    // The server refuses to delete a piece offered in an exchange; the page says why.
+                    if (item.exchangeId == null)
+                      PopupMenuItem(
+                        value: 'delete',
+                        child: ListTile(
+                          leading: Icon(Icons.delete_outline, color: brand.danger),
+                          title: Text(l10n.deleteItem),
+                        ),
                       ),
-                    ),
                   ],
                 ),
             ],
@@ -409,6 +428,8 @@ class _DetailBodyState extends ConsumerState<_DetailBody> {
                       ),
                       const SizedBox(height: Space.xxs),
                       Text('${l10n.declaredValue}. ${l10n.declaredValueNote}', style: context.text.bodySmall),
+                      const SizedBox(height: Space.md),
+                      PieceConditionCard(condition: item.aiCondition),
                       if (item.auctionId != null) ...[
                         const SizedBox(height: Space.lg),
                         _AuctionBanner(auctionId: item.auctionId!),
@@ -416,6 +437,10 @@ class _DetailBodyState extends ConsumerState<_DetailBody> {
                       if (item.saleId != null) ...[
                         const SizedBox(height: Space.lg),
                         SalePanelLoader(saleId: item.saleId!),
+                      ],
+                      if (PieceExchangePanel.applies(item, isOwner: isOwner)) ...[
+                        const SizedBox(height: Space.lg),
+                        PieceExchangePanel(item: item, isOwner: isOwner, onPropose: _proposeExchange),
                       ],
                       const SizedBox(height: Space.lg),
                       _Particulars(

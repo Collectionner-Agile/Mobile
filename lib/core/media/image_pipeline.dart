@@ -1,55 +1,29 @@
-import 'dart:io';
-import 'dart:isolate';
-import 'dart:typed_data';
-
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:image/image.dart' as img;
 import 'package:image_cropper/image_cropper.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../app/config/app_config.dart';
 import '../../app/theme/tokens.dart';
+import 'jpeg_encoder.dart';
+import 'local_file.dart';
 
-class ImageProcessingException implements Exception {
-  const ImageProcessingException(this.reason);
-  final ImageProcessingFailure reason;
-}
+export 'jpeg_encoder.dart' show ImageProcessingException, ImageProcessingFailure;
 
-enum ImageProcessingFailure { unreadable, tooLarge }
-
-/// Decodes, fixes EXIF orientation, applies a manual rotation, downsizes and
-/// re-encodes as JPEG, all on a background isolate so the UI keeps 60 fps.
-/// Re-encoding also strips EXIF metadata such as GPS location.
+/// [encodeUploadJpeg] for a photo on disk, on a background isolate so the UI keeps 60 fps.
 Future<Uint8List> prepareJpeg(
   String path, {
   int quarterTurns = 0,
   int maxDimension = 1600,
   int maxBytes = AppConfig.maxUploadBytes,
-}) {
-  return Isolate.run(() {
-    final source = File(path).readAsBytesSync();
-    var image = img.decodeImage(source);
-    if (image == null) throw const ImageProcessingException(ImageProcessingFailure.unreadable);
-    image = img.bakeOrientation(image);
-    final turns = quarterTurns % 4;
-    if (turns != 0) image = img.copyRotate(image, angle: 90 * turns);
-
-    for (final (dimension, quality) in [(maxDimension, 85), (1280, 75), (1024, 68)]) {
-      final longest = image.width > image.height ? image.width : image.height;
-      final resized = longest > dimension
-          ? img.copyResize(
-              image,
-              width: image.width >= image.height ? dimension : null,
-              height: image.height > image.width ? dimension : null,
-              interpolation: img.Interpolation.average,
-            )
-          : image;
-      final bytes = img.encodeJpg(resized, quality: quality);
-      if (bytes.length <= maxBytes) return bytes;
-    }
-    throw const ImageProcessingException(ImageProcessingFailure.tooLarge);
-  });
+}) async {
+  final source = await readLocalBytes(path);
+  // compute() uses a background isolate on a device and runs in place on the web.
+  return compute(_encodeFile, (source, quarterTurns, maxDimension, maxBytes));
 }
+
+Uint8List _encodeFile((Uint8List, int, int, int) request) =>
+    encodeUploadJpeg(request.$1, quarterTurns: request.$2, maxDimension: request.$3, maxBytes: request.$4);
 
 class PickedImage {
   const PickedImage(this.path);
@@ -119,6 +93,7 @@ Future<String?> cropImage(BuildContext context, String path, {required String ti
         hideBottomControls: false,
       ),
       IOSUiSettings(title: title, aspectRatioLockEnabled: false),
+      if (kIsWeb) WebUiSettings(context: context),
     ],
   );
   return cropped?.path;

@@ -41,8 +41,27 @@ String describeScanError(Object error, AppLocalizations l10n) {
   return describeError(error, l10n);
 }
 
+/// The app's own words for a code of the contract (HU07, HU09, HU11): in the person's language and
+/// saying what to do next. Null for any other code.
+String? describeErrorCode(String? code, AppLocalizations l10n) => switch (code) {
+  'EXCHANGE_PIECE_COMMITTED' => l10n.errExchangeCommitted,
+  'EXCHANGE_OWN_PIECE' => l10n.errExchangeOwnPiece,
+  'EXCHANGE_NOT_OWNER' => l10n.errExchangeNotOwner,
+  'EXCHANGE_NOT_PENDING' => l10n.errExchangeNotPending,
+  'EXCHANGE_OWNER_UNAVAILABLE' => l10n.errExchangeOwnerUnavailable,
+  'RATING_NOT_ELIGIBLE' => l10n.errRatingNotEligible,
+  'RATING_NOT_PARTICIPANT' => l10n.errRatingNotParticipant,
+  'RATING_DUPLICATE' => l10n.errRatingDuplicate,
+  'RATING_EDIT_WINDOW_CLOSED' => l10n.errRatingWindowClosed,
+  'CONDITION_FIVE_PHOTOS_REQUIRED' => l10n.errConditionFivePhotos,
+  'CONDITION_UNAVAILABLE' => l10n.errConditionUnavailable,
+  'CONDITION_ASSESSMENT_INVALID' => l10n.errConditionInvalid,
+  _ => null,
+};
+
 String describeError(Object error, AppLocalizations l10n) {
   if (error is! ApiException) return l10n.errorUnknown;
+  if (describeErrorCode(error.errorCode, l10n) case final message?) return message;
   // Which field was refused and why says more than "the data did not pass validation".
   if (error.kind == ApiErrorKind.validation) {
     final fields = error.fieldErrors.values.where((message) => message.isNotEmpty).toSet().take(3);

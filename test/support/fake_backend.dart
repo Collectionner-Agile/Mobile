@@ -210,6 +210,59 @@ abstract final class Fixtures {
     'createdAt': '2026-11-20T10:00:00Z',
   };
 
+  /// HU07: the signed-in user (1) offers piece 10 for piece 2 of user 2, unless told otherwise.
+  static Map<String, Object?> exchange({
+    int id = 50,
+    String status = 'pending',
+    int proposerId = 1,
+    int recipientId = 2,
+    String? message = '¿Te interesa el cambio?',
+  }) {
+    String userName(int userId) => userId == 1 ? 'collector_prime' : 'galaxy_builder';
+    return {
+      'id': id,
+      'status': status,
+      'proposerId': proposerId,
+      'proposerName': userName(proposerId),
+      'recipientId': recipientId,
+      'recipientName': userName(recipientId),
+      'offeredCollectibleId': 10,
+      'offeredName': 'Walkman Sony TPS-L2',
+      'offeredImageUrl': null,
+      'requestedCollectibleId': 2,
+      'requestedName': 'Charizard Holo Base Set',
+      'requestedImageUrl': null,
+      'message': message,
+      'createdAt': '2026-11-25T10:00:00Z',
+      'resolvedAt': status == 'pending' ? null : '2026-11-26T10:00:00Z',
+    };
+  }
+
+  /// HU09: a rating by the signed-in user, still editable unless [editable] is false.
+  static Map<String, Object?> rating({
+    int id = 80,
+    String operationType = 'sale',
+    int operationId = 30,
+    int score = 4,
+    String? comment = 'Entrega puntual.',
+    int raterId = 1,
+    String raterName = 'collector_prime',
+    int ratedId = 2,
+    bool editable = true,
+  }) => {
+    'id': id,
+    'operationType': operationType,
+    'operationId': operationId,
+    'score': score,
+    'comment': comment,
+    'raterId': raterId,
+    'raterName': raterName,
+    'ratedId': ratedId,
+    'createdAt': '2026-11-27T10:00:00Z',
+    'updatedAt': '2026-11-27T10:00:00Z',
+    'editableUntil': DateTime.now().toUtc().add(Duration(days: editable ? 6 : -1)).toIso8601String(),
+  };
+
   static FakeBackend standardBackend() {
     final backend = FakeBackend();
     backend

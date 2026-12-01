@@ -50,6 +50,10 @@ void main() {
     Routes.forSale,
     Routes.mySales,
     '/sales/30',
+    Routes.myExchanges,
+    // A proposal to answer, and an accepted one with its rating.
+    '/exchanges/51',
+    '/exchanges/50',
     Routes.auctionCalendar,
     Routes.auctionResults,
     Routes.categories,
@@ -61,10 +65,22 @@ void main() {
     Routes.trending,
     Routes.achievements,
     '/collectors/1',
+    // Another collector's page, with a long reputation.
+    '/collectors/2',
     Routes.compare,
     Routes.scanHistory,
     '/share/1',
   ];
+
+  const longName = 'coleccionista_con_un_nombre_bastante_largo';
+  const longPiece = 'The Legend of Zelda: Ocarina of Time, edición de coleccionista';
+  Map<String, Object?> longExchange(int id, String status) => {
+    ...Fixtures.exchange(id: id, status: status, proposerId: 2, recipientId: 1),
+    'proposerName': longName,
+    'offeredName': longPiece,
+    'requestedName': longPiece,
+    'message': 'Un mensaje largo. ' * 20,
+  };
 
   for (final entry in sizes.entries) {
     for (final scale in [1.0, 1.5, 2.0]) {
@@ -84,7 +100,29 @@ void main() {
                   'price': 123456.5,
                   'status': 'active',
                 },
-              ]),
+              ])
+              ..json('GET', '/api/v1/exchanges/mine', [longExchange(51, 'pending'), longExchange(50, 'accepted')])
+              ..json('GET', '/api/v1/exchanges/51', longExchange(51, 'pending'))
+              ..json('GET', '/api/v1/exchanges/50', longExchange(50, 'accepted'))
+              ..json('GET', '/api/v1/ratings/eligibility', {
+                'eligible': false,
+                'reason': 'RATING_DUPLICATE',
+                'counterpartId': 2,
+                'counterpartName': longName,
+                'rating': Fixtures.rating(operationType: 'exchange', operationId: 50, comment: 'Todo bien. ' * 20),
+              })
+              ..json('GET', '/api/v1/users/2/reputation', {
+                'userId': 2,
+                'average': 4.5,
+                'count': 12345,
+                'ratings': [Fixtures.rating(raterName: longName, comment: 'Todo bien. ' * 20)],
+              })
+              ..json('GET', '/api/v1/users/1/reputation', {
+                'userId': 1,
+                'average': null,
+                'count': 0,
+                'ratings': <Object>[],
+              }),
             signedIn: true,
             size: entry.value,
             textScale: scale,

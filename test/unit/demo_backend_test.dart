@@ -119,6 +119,22 @@ void main() {
     expect((await communities.feed(1)).map((item) => item.title), contains('Después'));
   });
 
+  test('HU09: a demo profile has an honest empty reputation, not an error', () async {
+    final reputation = await RatingRepository(api).reputation(2);
+
+    expect((reputation.count, reputation.average), (0, null));
+  });
+
+  test('HU07: the demo has no exchanges and says that proposing needs the server', () async {
+    final exchanges = ExchangeRepository(api);
+
+    expect(await exchanges.mine(), isEmpty);
+    await expectLater(
+      exchanges.propose(offeredCollectibleId: 1, requestedCollectibleId: 2),
+      throwsA(isA<ApiException>().having((e) => e.kind, 'kind', ApiErrorKind.unavailable)),
+    );
+  });
+
   test('recognition reports unavailable instead of pretending to analyse', () async {
     expect(await RecognitionRepository(api).isEnabled(), isFalse);
   });

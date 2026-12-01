@@ -1,11 +1,11 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../../../core/media/local_file.dart';
 import '../../../app/providers.dart';
 import '../../../app/router/app_router.dart';
 import '../../../app/theme/tokens.dart';
@@ -143,7 +143,7 @@ class _ScanResultScreenState extends ConsumerState<ScanResultScreen> {
     }
     final record = _record(ref.read(scanHistoryProvider));
     final path = record?.photoPath;
-    return path != null && File(path).existsSync() ? (path, record!.quarterTurns) : (null, 0);
+    return path != null && localFileExists(path) ? (path, record!.quarterTurns) : (null, 0);
   }
 
   ScanRecord? _record(List<ScanRecord> history) => history.where((r) => r.id == widget.recordId).firstOrNull;
