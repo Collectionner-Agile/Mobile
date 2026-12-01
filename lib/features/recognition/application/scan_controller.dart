@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/providers.dart';
@@ -10,6 +11,9 @@ import '../../../core/network/api_exception.dart';
 import '../domain/recognition_models.dart';
 import 'scan_history.dart';
 import 'training_consent.dart';
+
+/// On the web the cropper needs a third-party script that the page does not load.
+final photoCropAvailableProvider = Provider<bool>((_) => !kIsWeb);
 
 enum ScanStage { idle, preview, preparing, uploading, analyzing, done, failed }
 

@@ -15,8 +15,10 @@ import '../../../core/widgets/ui.dart';
 import '../application/catalog_providers.dart';
 import '../domain/catalog_models.dart';
 
-/// Deep link that opens a piece in the app.
-String pieceLink(int id) => 'collectionner://app/catalog/item/$id';
+/// The published web app: its links open in any browser, with or without the app installed.
+const _webAppUrl = String.fromEnvironment('WEB_APP_URL', defaultValue: 'https://collectionner-agile.github.io/Mobile/');
+
+String pieceLink(int id) => '$_webAppUrl#/catalog/item/$id';
 
 /// Share a piece as a card: the piece cased in a slab (dark or light) to
 /// send anywhere, its link, or a short text.

@@ -364,7 +364,7 @@ void main() {
     await settle(tester, 4);
     await tester.tap(find.text('Copiar enlace'));
     await settle(tester, 3);
-    expect(copied, 'collectionner://app/catalog/item/1');
+    expect(copied, 'https://collectionner-agile.github.io/Mobile/#/catalog/item/1');
     expect(find.text('Enlace copiado'), findsOneWidget);
   });
 

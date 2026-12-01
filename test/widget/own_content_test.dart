@@ -122,6 +122,34 @@ void main() {
     expect(find.text('Mi reseña'), findsNothing);
   });
 
+  testWidgets('a non-member is asked to join before commenting on a note', (tester) async {
+    final backend = Fixtures.standardBackend()
+      ..json('GET', '/api/v1/communities/1', Fixtures.community())
+      ..json('GET', '/api/v1/posts/50', post(authorId: 2))
+      ..json('GET', '/api/v1/posts/50/comments', <Object>[]);
+    final app = await pumpApp(tester, backend: backend, signedIn: true);
+    await open(app, tester, Routes.post(50));
+
+    await reveal(tester, find.text('Únete a la comunidad para comentar.'));
+    expect(find.byKey(const Key('comment-composer')), findsNothing);
+
+    await tester.tap(find.text('Ver comunidad'));
+    await settle(tester);
+    expect(find.text('Retro Gaming Preservation'), findsWidgets);
+  });
+
+  testWidgets('a member can comment on a note', (tester) async {
+    final backend = Fixtures.standardBackend()
+      ..json('GET', '/api/v1/communities/1', Fixtures.community(joined: true))
+      ..json('GET', '/api/v1/posts/50', post(authorId: 2))
+      ..json('GET', '/api/v1/posts/50/comments', <Object>[]);
+    final app = await pumpApp(tester, backend: backend, signedIn: true);
+    await open(app, tester, Routes.post(50));
+
+    await reveal(tester, find.byKey(const Key('comment-composer')));
+    expect(find.text('Únete a la comunidad para comentar.'), findsNothing);
+  });
+
   testWidgets('a guest is offered no delete buttons', (tester) async {
     final backend = Fixtures.standardBackend()
       ..json('GET', '/api/v1/posts/50', post())

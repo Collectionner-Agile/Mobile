@@ -79,7 +79,38 @@ void _expectAll(List<String> labels) {
   }
 }
 
+/// The result's actions are the full-width buttons, stacked: none may touch the next one.
+void _expectSpacedButtons(WidgetTester tester) {
+  final buttons = find.bySubtype<ButtonStyleButton>();
+  final stacked = [
+    for (var i = 0; i < buttons.evaluate().length; i++) tester.getRect(buttons.at(i)),
+  ].where((rect) => rect.width > 300).toList()..sort((a, b) => a.top.compareTo(b.top));
+  expect(stacked.length, greaterThanOrEqualTo(3));
+  for (var i = 1; i < stacked.length; i++) {
+    expect(stacked[i].top - stacked[i - 1].bottom, greaterThanOrEqualTo(8), reason: 'buttons ${i - 1} and $i');
+  }
+}
+
 void main() {
+  for (final available in [true, false]) {
+    testWidgets('the photo preview offers cropping only where it works: $available', (tester) async {
+      final app = await pumpApp(
+        tester,
+        signedIn: true,
+        overrides: [photoCropAvailableProvider.overrideWithValue(available)],
+      );
+      app.container.read(scanControllerProvider.notifier).state = const ScanState(
+        stage: ScanStage.preview,
+        imagePath: '/tmp/photo.jpg',
+      );
+      app.container.read(routerProvider).go(Routes.scan);
+      await settle(tester);
+
+      expect(find.text('Girar'), findsOneWidget);
+      expect(find.text('Recortar'), available ? findsOneWidget : findsNothing);
+    });
+  }
+
   group('a match to be verified', () {
     Map<String, Object?> weak() =>
         _answer(status: 'requires_verification', action: 'review_matches', reason: 'WEAK_MATCH');
@@ -91,6 +122,12 @@ void main() {
       for (final label in ['Elige la pieza correcta para continuar.', 'Ver ficha', 'Ninguna es: registrar mi pieza']) {
         expect(tester.getTopLeft(find.text(label, skipOffstage: false)).dy, lessThan(details), reason: label);
       }
+    });
+
+    testWidgets('leaves room between its buttons', (tester) async {
+      await _show(tester, weak());
+
+      _expectSpacedButtons(tester);
     });
 
     testWidgets('offers registering your own piece when none of them is it', (tester) async {

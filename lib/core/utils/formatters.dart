@@ -49,6 +49,7 @@ String? describeErrorCode(String? code, AppLocalizations l10n) => switch (code) 
   'EXCHANGE_NOT_OWNER' => l10n.errExchangeNotOwner,
   'EXCHANGE_NOT_PENDING' => l10n.errExchangeNotPending,
   'EXCHANGE_OWNER_UNAVAILABLE' => l10n.errExchangeOwnerUnavailable,
+  'COMMUNITY_MEMBERSHIP_REQUIRED' => l10n.errCommunityMembership,
   'RATING_NOT_ELIGIBLE' => l10n.errRatingNotEligible,
   'RATING_NOT_PARTICIPANT' => l10n.errRatingNotParticipant,
   'RATING_DUPLICATE' => l10n.errRatingDuplicate,

@@ -194,12 +194,6 @@ class _NoticeCard extends StatelessWidget {
         l10n.noticeEndedTitle,
         l10n.noticeEndedBody(subject, amount),
       ),
-      NoticeKind.newPiece => (
-        Icons.auto_awesome_outlined,
-        brand.ink,
-        l10n.noticePieceTitle,
-        l10n.noticePieceBody(subject),
-      ),
       NoticeKind.welcome => (
         Icons.celebration_outlined,
         brand.accent,
