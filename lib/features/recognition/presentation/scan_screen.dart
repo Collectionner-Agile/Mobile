@@ -1,4 +1,3 @@
-import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -6,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../../../core/media/local_file.dart';
 import '../../../app/router/app_router.dart';
 import '../../../app/theme/tokens.dart';
 import '../../../core/media/image_pipeline.dart';
@@ -461,8 +461,8 @@ class _Preview extends ConsumerWidget {
                                 turns: state.quarterTurns / 4,
                                 duration: Motion.of(context, Motion.base),
                                 curve: Motion.standard,
-                                child: Image.file(
-                                  File(state.imagePath!),
+                                child: localImage(
+                                  state.imagePath!,
                                   fit: BoxFit.contain,
                                   cacheWidth: 1080,
                                   semanticLabel: l10n.scanPreviewTitle,

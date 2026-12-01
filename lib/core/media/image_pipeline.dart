@@ -1,7 +1,4 @@
-import 'dart:io';
-import 'dart:isolate';
-import 'dart:typed_data';
-
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:image/image.dart' as img;
 import 'package:image_cropper/image_cropper.dart';
@@ -9,6 +6,7 @@ import 'package:image_picker/image_picker.dart';
 
 import '../../app/config/app_config.dart';
 import '../../app/theme/tokens.dart';
+import 'local_file.dart';
 
 class ImageProcessingException implements Exception {
   const ImageProcessingException(this.reason);
@@ -25,9 +23,10 @@ Future<Uint8List> prepareJpeg(
   int quarterTurns = 0,
   int maxDimension = 1600,
   int maxBytes = AppConfig.maxUploadBytes,
-}) {
-  return Isolate.run(() {
-    final source = File(path).readAsBytesSync();
+}) async {
+  final source = await readLocalBytes(path);
+  // compute() uses a background isolate on a device and runs in place on the web.
+  return compute((Uint8List source) {
     var image = img.decodeImage(source);
     if (image == null) throw const ImageProcessingException(ImageProcessingFailure.unreadable);
     image = img.bakeOrientation(image);
@@ -48,7 +47,7 @@ Future<Uint8List> prepareJpeg(
       if (bytes.length <= maxBytes) return bytes;
     }
     throw const ImageProcessingException(ImageProcessingFailure.tooLarge);
-  });
+  }, source);
 }
 
 class PickedImage {
@@ -119,6 +118,7 @@ Future<String?> cropImage(BuildContext context, String path, {required String ti
         hideBottomControls: false,
       ),
       IOSUiSettings(title: title, aspectRatioLockEnabled: false),
+      if (kIsWeb) WebUiSettings(context: context),
     ],
   );
   return cropped?.path;
