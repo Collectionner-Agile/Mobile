@@ -62,6 +62,13 @@ class AuthRepository {
     options: _anonymous,
   );
 
+  /// Whether the server can e-mail a password recovery code.
+  Future<bool> passwordRecoveryAvailable() => _api.get(
+    '$_v1/auth/features',
+    (data) => data is Map<String, dynamic> && data['passwordRecovery'] == true,
+    options: _anonymous,
+  );
+
   /// Trades the single-use ticket from the OAuth callback for a session.
   Future<AuthResult> exchangeOAuthTicket(String ticket) =>
       _api.post('$_v1/auth/oauth/exchange', _loginResult, body: {'ticket': ticket}, options: _anonymous);

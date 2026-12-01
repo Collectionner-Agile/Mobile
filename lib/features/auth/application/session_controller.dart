@@ -30,8 +30,14 @@ final webAuthenticatorProvider = Provider<WebAuthenticator>(
 );
 
 /// External sign-in providers the server can complete; empty when offline.
-final oauthProvidersProvider = FutureProvider<Set<String>>(
+/// Asked again each time a sign-in screen opens.
+final oauthProvidersProvider = FutureProvider.autoDispose<Set<String>>(
   (ref) => ref.read(authRepositoryProvider).oauthProviders().catchError((Object _) => const <String>{}),
+);
+
+/// Whether the server can send a password recovery code; false when it does not say.
+final passwordRecoveryProvider = FutureProvider.autoDispose<bool>(
+  (ref) => ref.read(authRepositoryProvider).passwordRecoveryAvailable().catchError((Object _) => false),
 );
 
 /// Raised when the browser flow ends without a usable ticket.

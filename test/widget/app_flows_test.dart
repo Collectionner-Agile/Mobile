@@ -661,24 +661,12 @@ void main() {
       expect(find.text('No se pudo iniciar sesión con Google. Inténtalo de nuevo.'), findsOneWidget);
     });
 
-    testWidgets('explains when the server has Google disabled', (tester) async {
-      var opened = false;
-      final app = await pumpApp(
-        tester,
-        backend: googleBackend(enabled: false),
-        overrides: [
-          webAuthenticatorProvider.overrideWithValue((url) async {
-            opened = true;
-            return '';
-          }),
-        ],
-      );
+    testWidgets('has no button to press when the server has Google disabled', (tester) async {
+      final app = await pumpApp(tester, backend: googleBackend(enabled: false));
       app.container.read(routerProvider).go(Routes.login);
       await settle(tester);
-      await tester.tap(find.text('Continuar con Google'));
-      await settle(tester);
-      expect(opened, isFalse);
-      expect(find.text('El inicio con Google aún no está activado en el servidor.'), findsOneWidget);
+      expect(find.widgetWithText(TextButton, 'Crear cuenta'), findsOneWidget, reason: 'the sign-in screen is open');
+      expect(find.text('Continuar con Google'), findsNothing);
     });
   });
 

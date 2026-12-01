@@ -554,7 +554,6 @@
   "openAuctionsStat": "Open auctions",
   "continueWithGoogle": "Continue with Google",
   "orWithEmail": "or with your account",
-  "googleUnavailable": "Google sign-in is not enabled on the server yet.",
   "googleFailed": "Google sign-in failed. Please try again.",
   "discoverCommunities": "Discover communities",
   "communityActivity": "Activity",
